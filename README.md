@@ -1,6 +1,6 @@
 # Event Management System for XAMPP
 
-PHP application with a MySQL-compatible schema. The homepage intro, fonts, theme, event artwork and QR libraries are bundled locally.
+A campus event platform built with PHP and MySQL. Students can browse the calendar and venue map, reserve seats, and retrieve current, past and cancelled tickets from Booking History. Organizers manage events, verify QR passes at entry, collect feedback and export reports. The homepage intro, fonts, theme, event artwork and QR libraries are bundled locally.
 
 ## When you are ready to set it up
 
@@ -20,3 +20,4 @@ Email delivery requires SMTP settings. Optional Google sign-in requires a Google
 For an existing installation from this project, select its database in phpMyAdmin and import database/booking-history.sql once. New installations use database/database.sql. The upgrade preserves registrations and imports existing confirmed and cancelled records. Bookings previously overwritten before the upgrade cannot be recovered from the current registrations table.
 
 Campus venues are presented as a schematic, not a surveyed map. Administrators can add verified nearby landmarks in the event editor. Card-to-cover animation uses cross-document view transitions in browsers that support them.
+
