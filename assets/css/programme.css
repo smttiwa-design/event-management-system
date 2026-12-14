@@ -1,0 +1,37 @@
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .detail-cover img { view-transition-name: programme-cover; }
+  ::view-transition-group(programme-cover) { animation-duration: .55s; animation-timing-function: cubic-bezier(.22,.78,.22,1); overflow:hidden; border-radius:14px; box-shadow:0 4px 24px color-mix(in srgb,var(--cover-accent,#ab9453) 45%,transparent); }
+  .ticket-arrival { position:relative; transform-origin:center; animation:booking-turn .85s ease-out both; }
+  .ticket-arrival::after { content:'Booking confirmed'; position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; border-radius:inherit; background:#154938; color:#fff8de; font:2rem var(--serif,serif); animation:booking-face .85s both; }
+  @keyframes booking-turn { 0%,16% {transform:perspective(1400px) rotateY(0)} 46% {transform:perspective(1400px) rotateY(86deg)} 47% {transform:perspective(1400px) rotateY(-86deg)} 100% {transform:none} }
+  @keyframes booking-face { 0%,46% {opacity:1} 47%,100% {opacity:0;visibility:hidden} }
+}
+@media print { .ticket-arrival::after {display:none} .ticket-arrival {animation:none} }
+.seat-meter {display:flex; align-items:center; gap:.35rem; margin:.4rem 0; color:inherit; font-variant-numeric:tabular-nums}
+.seat-meter svg {flex:none}.lp-slide .seat-meter {margin:0; font-size:.82em}.lp-slide .seat-meter svg {width:35px;height:20px}
+.planner-links,.calendar-month,.next-pass,.history-row {display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.planner-links {justify-content:flex-start;flex-wrap:wrap;margin:.9rem 0}
+.planner-links a,.calendar-month a {border:1px solid #98aba0;border-radius:100px;padding:.4rem .85rem}
+.planner,.next-pass,.booking-history {margin-bottom:3rem}
+.planner {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(1rem,4vw,3rem);align-items:start}
+.calendar-panel,.planner-list,.history-ticket,.venue-map,.next-pass {background:#f6f4ea;color:#162e27;border:1px solid #d2d8ca;border-radius:18px;padding:clamp(1rem,3vw,2rem)}
+.next-pass {margin-top:5rem;position:relative;z-index:2;background:#e7eee2}
+.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin-top:1rem}
+.calendar-day {display:grid;align-content:center;gap:3px;min-height:2.8rem;border-radius:9px}
+.calendar-day:hover,.calendar-day:focus-visible {background:#dde7dc}
+.calendar-day[aria-current] {background:#143b30;color:white}
+.calendar-day span {display:flex;justify-content:center;gap:2px;height:6px}
+.cal-dot {display:inline-block;width:7px;height:7px;background:#617e65;border-radius:50%}
+.cal-dot.music{background:#bd842c}.cal-dot.technology{background:#5387c7}.cal-dot.design{background:#956faf}.cal-dot.sports{background:#398455}.cal-dot.culture{background:#bb6b57}.cal-dot.business{background:#977037}
+.planner-list article {padding:1rem 0;border-top:1px solid #d3d9cd}.planner-list h2 {margin-bottom:.8rem}.planner-list small i {margin-right:.4rem}
+.venue-map {background-color:#e6edde;background-image:repeating-linear-gradient(32deg,transparent 0 68px,#f7f5e6 69px 75px,transparent 76px 143px),repeating-linear-gradient(115deg,transparent 0 98px,#cdd9c6 99px 102px,transparent 103px 218px)}
+.venue-pins {display:grid;grid-template-columns:1fr 1fr;gap:1.5rem .8rem;margin:1.5rem 0}
+.venue-pins a {display:flex;align-items:center;gap:.45rem;background:#fffff2eb;padding:.5rem;border-radius:9px;font-size:.9rem}
+.venue-pins a:nth-child(even){transform:translateY(.8rem)}
+.venue-pins b {background:#174e3a;color:white;border-radius:50% 50% 50% 0;padding:.2em .55em}
+.venue-pins [aria-current] {outline:2px solid #ae842d}
+.history-row {background:#f9f8ef;border:1px solid #cbd4c9;padding:1rem;border-radius:12px;margin:.5rem 0;color:#172f28}
+.history-row strong,.history-row small,.next-pass small {display:block}.history-row strong {font-size:1.2em}
+.booking-history h2 {margin-top:1.5rem}.history-ticket dl {display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;margin:1rem 0}
+@media(max-width:740px){.planner{grid-template-columns:1fr}.next-pass{align-items:flex-start;flex-direction:column}.history-row{gap:.4rem}.history-ticket dl{display:block}.history-ticket dd{margin:.25rem 0 .75rem}}

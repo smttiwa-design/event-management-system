@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+// Email-code password recovery for user and admin accounts.
+// Loaded only by forgot-password.php and reset-password.php.
+
+function password_reset_role(): string
+{
+    $role = $_POST['role'] ?? $_GET['role'] ?? 'user';
+    return is_string($role) && $role === 'admin' ? 'admin' : 'user';
+}
+
+function password_reset_login_path(string $role): string
+{
+    return $role === 'admin' ? 'admin-login.php' : 'login.php';
+}
+
+function password_reset_request_path(string $role): string
+{
+    return 'forgot-password.php' . ($role === 'admin' ? '?role=admin' : '');
+}
+
+function password_reset_mail_ready(): bool
+{
+    return getenv('MAIL_ENABLED') === '1' && (string)getenv('MAIL_FROM') !== '';
+}
+
+function password_reset_find_user(string $email, string $role): ?array
+{
+    $statement = db()->prepare('SELECT id, name, email, role FROM users WHERE email = ? AND role = ? LIMIT 1');
+    $statement->execute([$email, $role]);
+    return $statement->fetch() ?: null;
+}
+
+// Always reports success to the browser so the page cannot be used to discover accounts.
+function password_reset_request(string $email, string $role): array
+{
+    $user = password_reset_find_user($email, $role);
+    if (!$user) {
+        return ['user_id' => 0, 'email' => $email, 'sent' => false, 'recent' => false];
+    }
+
+    // One code per minute. The previous unexpired code stays valid during the cooldown.
+    $recent = db()->prepare('SELECT created_at FROM password_resets WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1');
+    $recent->execute([$user['id']]);
+    $last = $recent->fetchColumn();
+    if ($last && strtotime((string)$last) > time() - 60) {
+        return ['user_id' => (int)$user['id'], 'email' => $user['email'], 'sent' => false, 'recent' => true];
+    }
+
+    $code = (string)random_int(100000, 999999);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
+        $insert = $pdo->prepare('INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES (?, ?, ?)');
+        $insert->execute([$user['id'], password_hash($code, PASSWORD_DEFAULT), date('Y-m-d H:i:s', time() + 900)]);
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $exception;
+    }
+
+    $sent = password_reset_send_code($user, $code, $role);
+    if (!$sent) {
+        // Do not leave a code behind that the recipient never received.
+        db()->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
+    }
+
+    return ['user_id' => (int)$user['id'], 'email' => $user['email'], 'sent' => $sent, 'recent' => false];
+}
+
+function password_reset_send_code(array $user, string $code, string $role): bool
+{
+    if (getenv('MAIL_ENABLED') !== '1' || !getenv('MAIL_FROM')) {
+        error_log('Password reset email was not sent: MAIL_ENABLED is off or MAIL_FROM is missing.');
+        return false;
+    }
+
+    $label = $role === 'admin' ? 'administrator' : 'user';
+    $body = 'Hello ' . $user['name'] . ",\n\n"
+        . 'Use this code to reset the ' . $label . ' password for your Event Management System account:' . "\n\n"
+        . '    ' . $code . "\n\n"
+        . "The code expires in 15 minutes. If you did not request a password reset, you can ignore this email.\n\n"
+        . 'Event Management System';
+
+    return send_system_mail($user['email'], 'Password reset code', $body);
+}
+
+// Returns true on success or a user-facing error message.
+function password_reset_complete(int $userId, string $role, string $code, string $password): string|true
+{
+    $pdo = db();
+    $account = $pdo->prepare('SELECT id, role FROM users WHERE id = ? LIMIT 1');
+    $account->execute([$userId]);
+    $user = $account->fetch();
+    if (!$user || $user['role'] !== $role) {
+        return 'That reset request is no longer valid. Start again.';
+    }
+
+    $query = $pdo->prepare('SELECT id, code_hash, expires_at, attempts FROM password_resets
+        WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1');
+    $query->execute([$userId]);
+    $reset = $query->fetch();
+    if (!$reset) {
+        return 'That code is invalid or has expired. Request a new one.';
+    }
+    if (strtotime((string)$reset['expires_at']) < time()) {
+        $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$reset['id']]);
+        return 'That code has expired. Request a new one.';
+    }
+    if ((int)$reset['attempts'] >= 5) {
+        $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$reset['id']]);
+        return 'Too many incorrect attempts. Request a new code.';
+    }
+    if (!password_verify($code, $reset['code_hash'])) {
+        $pdo->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?')->execute([$reset['id']]);
+        return 'That code is incorrect. Check the email and try again.';
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+        $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
+        $pdo->commit();
+        return true;
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $exception;
+    }
+}
