@@ -3,5 +3,3 @@
 .env.*
 !.env.example
 .vercel
-uploads/*
-!uploads/.gitkeep
