@@ -2,6 +2,16 @@
 
 A campus event platform built with PHP and MySQL. Students can browse the calendar and venue map, reserve seats, and retrieve current, past and cancelled tickets from Booking History. Organizers manage events, verify QR passes at entry, collect feedback and export reports. The homepage intro, fonts, theme, event artwork and QR libraries are bundled locally.
 
+## Render deployment
+
+The included Dockerfile and render.yaml run this PHP application on a free Render web service. Create a MySQL-compatible online database first. The database must allow connections from Render. TiDB Cloud Starter in MySQL compatibility mode is one free-tier option.
+
+Import `database/database.sql` into the database using its SQL console. Omit its first two statements (`CREATE DATABASE` and `USE`), because the hosted database already exists. Set the Render Blueprint's `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` prompts to the values supplied by that database. Set `DB_PORT` to its connection port if different from 3306. If the provider requires a CA certificate, add its PEM file to the project and set `DB_SSL_CA` to its relative path in Render's Environment settings.
+
+In Render, choose New > Blueprint, connect this GitHub repository, and apply `render.yaml`. The first deployment provides an `onrender.com` address. Set `APP_URL` in Render's Environment settings to that complete HTTPS address. Change the seeded administrator password before sharing the site. SMTP and Google sign-in need their own service credentials and callbacks.
+
+The free Render web service sleeps when idle, so the first request after a pause can take longer. Database-backed sessions and uploaded images remain available across restarts.
+
 ## When you are ready to set it up
 
 1. Extract the project into a new directory inside XAMPP's htdocs. If an event-management folder already exists, use event-management-local to keep both copies.
