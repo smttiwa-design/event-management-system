@@ -12,9 +12,13 @@ if (!preg_match('/^event-detail\.php\?id=\d+$/', $next)) $next = '';
 
 if (is_post()) {
     verify_csrf();
+    if (!action_throttle('register', 10, 3600)) {
+        http_response_code(429);
+        $errors['form'] = 'Too many registration attempts. Please try again later.';
+    }
     $password = post_text('password');
     $confirm = post_text('confirm_password');
-    $errors = account_errors($account);
+    if (!$errors) $errors = account_errors($account);
     if (!valid_account_password($password)) $errors['password'] = 'Use a password of at least 8 characters, up to 72 bytes.';
     if ($password !== $confirm) $errors['confirm_password'] = 'Passwords do not match.';
 
@@ -23,8 +27,16 @@ if (is_post()) {
             db()->beginTransaction();
             $statement = db()->prepare("INSERT INTO users (name, roll_number, college, email, password, role) VALUES (?, ?, ?, ?, ?, 'user')");
             $statement->execute([$account['name'], $account['roll_number'], $account['college'], $account['email'], password_hash($password, PASSWORD_DEFAULT)]);
-            save_interests((int)db()->lastInsertId(), $interests);
+            $account['id'] = (int)db()->lastInsertId();
+            $account['role'] = 'user';
+            save_interests($account['id'], $interests);
+            $googleLinked = connect_pending_google_account($account);
             db()->commit();
+            if ($googleLinked) {
+                session_regenerate_id(true);
+                $_SESSION['user'] = $account;
+                redirect($next ?: 'user-dashboard.php');
+            }
             flash('success', 'Account created. Sign in with your roll number or email and your password.');
             redirect('login.php' . ($next ? '?next=' . rawurlencode($next) : ''));
         } catch (PDOException $exception) {
@@ -40,6 +52,7 @@ render_header($pageTitle);
     <div class="auth-copy"><span class="eyebrow">Event Management System</span><h1>Your next experience starts here.</h1><p>Choose your interests. Discover events. Make memories.</p><div class="mini-orbit"><i></i><b>E</b></div></div>
     <form class="form-card" method="post" novalidate>
         <?= csrf_field() ?>
+        <?php if (isset($errors['form'])): ?><p class="field-error"><?= e($errors['form']) ?></p><?php endif; ?>
         <input type="hidden" name="next" value="<?= e($next) ?>">
         <div class="form-heading"><h2>Create your account</h2><p>Already a member? <a href="<?= e(url('login.php' . ($next ? '?next=' . rawurlencode($next) : ''))) ?>">Sign in</a></p></div>
         <a class="button button-ghost button-full" href="<?= e(url('google.php?role=user' . (!empty($next) ? '&next=' . rawurlencode($next) : ''))) ?>">Continue with Google</a>

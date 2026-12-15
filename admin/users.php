@@ -25,7 +25,7 @@ render_header($pageTitle);
 <section class="container section-tight">
     <form class="toolbar" method="get">
         <label class="search-box"><span>⌕</span><input type="search" name="q" value="<?= e($search) ?>" placeholder="Search name, UID, college or email" aria-label="Search accounts"></label>
-        <label class="sort-box">Sort by<select name="sort" onchange="this.form.submit()">
+        <label class="sort-box">Sort by<select name="sort" data-auto-submit>
             <?php foreach (['newest' => 'Newest', 'oldest' => 'Oldest', 'name' => 'Name', 'uid' => 'UID', 'college' => 'College', 'email' => 'Email'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $sort === $value ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>

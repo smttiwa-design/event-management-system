@@ -17,7 +17,10 @@ if ($prefill === '' && logged_in()) {
 if (is_post()) {
     verify_csrf();
     $email = strtolower(trim(post_text('email')));
-    if ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (!action_throttle('password-reset-request', 10, 3600)) {
+        http_response_code(429);
+        $error = 'Too many reset requests. Please try again later.';
+    } elseif ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Enter a valid email address.';
     } elseif (!$mailReady) {
         $error = 'Email delivery is not configured yet. Add SMTP settings in .env and set MAIL_ENABLED=1.';

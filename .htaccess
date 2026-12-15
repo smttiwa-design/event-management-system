@@ -1,11 +1,19 @@
 Options -Indexes
 
-<FilesMatch "(?i)^(\.env.*|\.gitignore|config\.php|composer\.(json|lock)|.*\.sql|.*\.md|php\.ini)$">
+<FilesMatch "(?i)^(\.env.*|\.git.*|\.dockerignore|\.htaccess|config\.php|composer\.(json|lock)|.*\.(sql|md|bak|backup|old|orig|swp|zip)|php\.ini)$">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known/) - [F]
+</IfModule>
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"
+    Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
 </IfModule>

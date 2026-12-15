@@ -8,7 +8,7 @@ The included Dockerfile and render.yaml run this PHP application on a free Rende
 
 Import `database/database.sql` into the database using its SQL console. Omit its first two statements (`CREATE DATABASE` and `USE`), because the hosted database already exists. Set the Render Blueprint's `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` prompts to the values supplied by that database. Set `DB_PORT` to its connection port if different from 3306. If the provider requires a CA certificate, add its PEM file to the project and set `DB_SSL_CA` to its relative path in Render's Environment settings.
 
-In Render, choose New > Blueprint, connect this GitHub repository, and apply `render.yaml`. The first deployment provides an `onrender.com` address. Set `APP_URL` in Render's Environment settings to that complete HTTPS address. Change the seeded administrator password before sharing the site. SMTP and Google sign-in need their own service credentials and callbacks.
+In Render, choose New > Blueprint, connect this GitHub repository, and apply `render.yaml`. The first deployment provides an `onrender.com` address. Set `APP_URL` in Render's Environment settings to that complete HTTPS address. Provision the locked initial administrator by running `php bin/provision-admin.php you@example.com` in a private terminal with the production database environment configured. Save the generated password privately. SMTP and Google sign-in need their own service credentials and callbacks.
 
 The free Render web service sleeps when idle, so the first request after a pause can take longer. Database-backed sessions and uploaded images remain available across restarts.
 
@@ -19,7 +19,7 @@ The free Render web service sleeps when idle, so the first request after a pause
 3. Import database/database.sql in phpMyAdmin for a fresh database. It creates event_management_local and seeds five programme entries. Existing installations with the same database name should use a separate database name in both the SQL and the app configuration.
 4. Open localhost followed by the directory name, for example http://localhost/event-management-local/.
 
-The demo administrator signs in on the Admin console page with the student ID ADMIN001 and password Admin@123. Change the demo password in the profile before sharing the installation. Attendees can create accounts from Get access.
+The initial administrator is locked. Run `C:\xampp\php\php.exe bin\provision-admin.php you@example.com` from the project directory, then save the generated password privately. The administrator ID is ADMIN001. Attendees can create accounts from Get access.
 
 Default database settings use 127.0.0.1, port 3306, user root and an empty password. To use other credentials, copy .env.example to .env and edit the DB settings.
 

@@ -9,6 +9,10 @@ document.querySelectorAll('.flash button').forEach(button => {
   button.addEventListener('click', () => button.parentElement.remove());
 });
 
+document.querySelectorAll('select[data-auto-submit]').forEach(select => {
+  select.addEventListener('change', () => select.form?.requestSubmit());
+});
+
 const photoDialog = document.querySelector('[data-photo-dialog]');
 const photoDialogTrigger = document.querySelector('[data-photo-dialog-open]');
 if (photoDialog && photoDialogTrigger) {

@@ -8,7 +8,7 @@ if (getenv('DB_SESSION') === '1') {
 }
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax',
-        'cookie_secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        'cookie_secure' => getenv('RENDER') === 'true' || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'), 'use_strict_mode' => true]);
 }
 
@@ -353,14 +353,16 @@ function logged_in(): bool
 
 function require_login(?string $role = null): void
 {
+    header('Cache-Control: private, no-store');
+    if ($role === 'admin') header('X-Robots-Tag: noindex, nofollow');
     if (!logged_in()) {
         flash('error', 'Please sign in to continue.');
         redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
     }
 
     if ($role !== null && user()['role'] !== $role) {
-        flash('error', 'You do not have permission to view that page.');
-        redirect('dashboard.php');
+        http_response_code(403);
+        exit('Access denied.');
     }
 }
 
@@ -477,12 +479,18 @@ function valid_account_password(string $password): bool
     return mb_strlen($password) >= 8 && strlen($password) <= 72 && !str_contains($password, "\0");
 }
 
-function connect_pending_google_account(array $account): void
+function connect_pending_google_account(array $account): bool
 {
     $pending = $_SESSION['google_pending'] ?? null;
-    unset($_SESSION['google_pending']);
-    if (!$pending || $pending['expires'] < time() || $pending['role'] !== $account['role']
-        || strcasecmp($pending['email'], $account['email']) !== 0) return;
+    if (!is_array($pending) || ($pending['expires'] ?? 0) < time()
+        || ($pending['role'] ?? '') !== ($account['role'] ?? '')
+        || strcasecmp((string)($pending['email'] ?? ''), (string)($account['email'] ?? '')) !== 0
+        || empty($pending['sub'])) return false;
     $statement = db()->prepare('INSERT IGNORE INTO google_accounts (subject, user_id) VALUES (?, ?)');
     $statement->execute([$pending['sub'], $account['id']]);
+    $linked = db()->prepare('SELECT user_id FROM google_accounts WHERE subject = ?');
+    $linked->execute([$pending['sub']]);
+    if ((int)$linked->fetchColumn() !== (int)$account['id']) return false;
+    unset($_SESSION['google_pending']);
+    return true;
 }

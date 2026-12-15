@@ -102,7 +102,7 @@ function render_footer(): void
         <div class="footer-col">
             <b>Your space</b>
             <a href="<?= e(url('dashboard.php')) ?>">Dashboard</a>
-            <a href="<?= e(url('my-events.php')) ?>">My passes</a>                            <a href="<?= e(url('admin-login.php')) ?>">Admin console</a>
+            <a href="<?= e(url('my-events.php')) ?>">My passes</a>
                         <a href="<?= e(url('index.php#field-notes')) ?>">Field notes</a>
         </div>
     </div>

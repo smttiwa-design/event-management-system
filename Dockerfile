@@ -16,6 +16,7 @@ RUN apt-get update \
       'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' \
       > /etc/apache2/conf-available/ems.conf \
     && a2enconf ems \
+    && printf '%s\n' 'display_errors=Off' 'display_startup_errors=Off' 'log_errors=On' 'expose_php=Off' 'session.use_strict_mode=1' > /usr/local/etc/php/conf.d/ems-security.ini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /var/www/html/

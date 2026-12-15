@@ -144,9 +144,9 @@ CREATE TABLE IF NOT EXISTS profile_photos (
     CONSTRAINT fk_profile_photos_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Demo admin login: ADMIN001 / Admin@123 (change details and password in Profile)
+-- Initial administrator is locked until bin/provision-admin.php sets a random password.
 INSERT INTO users (name, roll_number, college, email, phone, password, role) VALUES
-('System Administrator', 'ADMIN001', 'Demo College', 'admin@ems.test', '+91 90000 00000', '$2y$12$xHC/FJDg1GaJKABIn9JzZeiASL06haxfjxw8cuQoeqQ8z27xumVLG', 'admin');
+('System Administrator', 'ADMIN001', 'Demo College', 'admin@ems.test', NULL, '!unprovisioned!', 'admin');
 
 
 

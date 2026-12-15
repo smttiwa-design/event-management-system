@@ -10,18 +10,12 @@ const LOGIN_THROTTLE_IP_LIMIT = 30;
 
 function login_throttle_ip(): string
 {
-    // Vercel overwrites x-forwarded-for with the real client address. The
-    // x-vercel-forwarded-for variant survives an extra proxy in front of it.
-    foreach (['HTTP_X_VERCEL_FORWARDED_FOR', 'HTTP_X_FORWARDED_FOR'] as $key) {
-        $value = $_SERVER[$key] ?? '';
-        if (!is_string($value) || $value === '') {
-            continue;
-        }
-        foreach (explode(',', $value) as $candidate) {
-            $candidate = trim($candidate);
-            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
-                return $candidate;
-            }
+    // Render's Cloudflare edge replaces this header. Enable it only on that
+    // trusted deployment; never use caller-controlled X-Forwarded-For.
+    if (getenv('RENDER') === 'true') {
+        $forwarded = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+        if (is_string($forwarded) && filter_var($forwarded, FILTER_VALIDATE_IP)) {
+            return $forwarded;
         }
     }
     $remote = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -56,10 +50,10 @@ function login_throttle_blocked(string $identifier, string $role): bool
         $statement->execute([$ipHash, $since]);
         return (int)$statement->fetchColumn() >= LOGIN_THROTTLE_IP_LIMIT;
     } catch (PDOException $exception) {
-        // Never take sign-in down if an older database has not run the
-        // upgrade script yet.
         error_log('Login throttle check failed: ' . $exception->getMessage());
-        return false;
+        // Authentication must not silently become unlimited when this table
+        // is missing or the database is temporarily unavailable.
+        return true;
     }
 }
 
@@ -79,6 +73,7 @@ function login_throttle_record_failure(string $identifier, string $role): void
         }
     } catch (PDOException $exception) {
         error_log('Login throttle write failed: ' . $exception->getMessage());
+        throw new RuntimeException('Sign-in is temporarily unavailable.', 0, $exception);
     }
 }
 
@@ -98,4 +93,23 @@ function login_throttle_clear(string $identifier, string $role): void
 function login_throttle_message(): string
 {
     return 'Too many sign-in attempts. Please wait 15 minutes and try again.';
+}
+
+function action_throttle(string $action, int $limit, int $windowSeconds): bool
+{
+    $identifierHash = hash('sha256', 'action|' . $action);
+    // Keep action counters separate from the sign-in IP limit in the shared table.
+    $ipHash = hash('sha256', 'action|' . $action . '|' . login_throttle_ip());
+    $since = date('Y-m-d H:i:s', time() - $windowSeconds);
+    try {
+        $statement = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE identifier_hash = ? AND ip_hash = ? AND attempted_at >= ?');
+        $statement->execute([$identifierHash, $ipHash, $since]);
+        if ((int)$statement->fetchColumn() >= $limit) return false;
+        db()->prepare('INSERT INTO login_attempts (identifier_hash, ip_hash) VALUES (?, ?)')
+            ->execute([$identifierHash, $ipHash]);
+        return true;
+    } catch (PDOException $exception) {
+        error_log('Action throttle failed: ' . $exception->getMessage());
+        return false;
+    }
 }

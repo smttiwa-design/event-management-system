@@ -45,14 +45,15 @@ function db(): PDO
         if (!str_starts_with($sslCa, '/') && !preg_match('/^[A-Za-z]:[\\\\\\/]/', $sslCa)) {
             $sslCa = __DIR__ . '/' . ltrim($sslCa, '/\\');
         }
-        if (is_file($sslCa)) {
-            // PHP 8.5 moved the MySQL PDO constants to Pdo\Mysql and deprecated
-            // the old names. Keep the old constants for PHP 8.1-8.4.
-            $sslCaOption = PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
-            $sslVerifyOption = PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT : PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT;
-            $options[$sslCaOption] = $sslCa;
-            $options[$sslVerifyOption] = true;
+        if (!is_file($sslCa) || !is_readable($sslCa)) {
+            throw new RuntimeException('The configured database TLS certificate is unavailable.');
         }
+        // PHP 8.5 moved the MySQL PDO constants to Pdo\Mysql and deprecated
+        // the old names. Keep the old constants for PHP 8.1-8.4.
+        $sslCaOption = PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+        $sslVerifyOption = PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT : PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT;
+        $options[$sslCaOption] = $sslCa;
+        $options[$sslVerifyOption] = true;
     }
 
     try {

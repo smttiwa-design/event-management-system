@@ -44,7 +44,6 @@ render_header($pageTitle);
         <label>Password<div class="password-field"><input id="user-password" type="password" name="password" autocomplete="current-password" required><button type="button" data-toggle-password="user-password">Show</button></div></label>
         <button class="button button-full" type="submit">Sign in to dashboard</button>
         <a class="form-alt-link" href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a>
-        <a class="form-alt-link" href="<?= e(url('admin-login.php')) ?>">Administrator? Use admin login →</a>
     </form>
 </section>
 <?php render_footer(); ?>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
+header('X-Robots-Tag: noindex, nofollow');
 guest_only();
 $error = '';
 $identifier = trim(post_text('identifier'));
