@@ -6,6 +6,7 @@
   const replay = hero.querySelector('.lp-replay');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const revealSite = () => document.body.classList.remove('intro-pending');
   let active = false;
   let frame;
   let watchdog;
@@ -38,6 +39,7 @@
     hero.classList.toggle('use-poster', !film.ended);
     hero.classList.remove('scene-running');
     pose(8);
+    revealSite();
     play.hidden = true;
     if (document.activeElement === play) replay.focus({preventScroll:true});
   }
@@ -47,6 +49,7 @@
   }
   function start() {
     if (active) finish();
+    document.body.classList.add('intro-pending');
     active = true;
     hero.classList.add('scene-running','motion-requested','is-playing','is-revealed');
     hero.classList.remove('use-poster');

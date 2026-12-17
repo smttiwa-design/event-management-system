@@ -2725,3 +2725,55 @@ td small { display: block; margin-top: 3px; color: var(--ink-3); font: 400 9.5px
 .fan-scene.feather-lit .lp-hero-media::after { opacity: .86; }
 @media (pointer: coarse) { .fan-scene.feather-lit .lp-hero-media::after { transition-duration: .06s; } }
 @media (prefers-reduced-motion: reduce) { .fan-scene .lp-hero-media::after { transition: none; transform: none; } }
+
+/* Let the film be the first painted frame; the prepared page enters after it. */
+.page-home.intro-pending { overflow: hidden; }
+.page-home.intro-pending .site-header,
+.page-home.intro-pending .sidebar,
+.page-home.intro-pending .site-footer,
+.page-home.intro-pending #main-content > :not(.fan-scene),
+.page-home.intro-pending .fan-scene .lp-hero-inner,
+.page-home.intro-pending .fan-scene .lp-strip { visibility: hidden; }
+.page-home.intro-pending .fan-scene { position: fixed; inset: 0; z-index: 100; min-height: 100vh; }
+.page-home.intro-pending .fan-scene .lp-hero-media { position: absolute; inset: 0; }
+.page-home:not(.intro-pending) .fan-scene .lp-hero-inner { animation: site-enter .8s cubic-bezier(.2,.75,.2,1) both; }
+@keyframes site-enter { from { opacity: 0; transform: translateY(20px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .page-home:not(.intro-pending) .fan-scene .lp-hero-inner { animation: none; } }
+.page-home.intro-pending .fan-scene .lp-hero-overlay::after { content: ""; position: absolute; inset: 10%; background: radial-gradient(circle at 28% 43%, #f5cb74 0 2px, transparent 4px), radial-gradient(circle at 40% 31%, #7dbbab 0 2px, transparent 4px), radial-gradient(circle at 63% 42%, #eeb763 0 3px, transparent 5px), radial-gradient(circle at 72% 56%, #9bd2bc 0 2px, transparent 4px), radial-gradient(circle at 49% 68%, #e8c670 0 2px, transparent 4px); filter: drop-shadow(0 0 11px #f4dc9e); animation: feather-particles 2.3s 4s ease-out both; }
+@keyframes feather-particles { 0% { opacity: 0; transform: scale(.6) rotate(-5deg); } 35% { opacity: .8; } 100% { opacity: 0; transform: scale(1.6) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .page-home.intro-pending .fan-scene .lp-hero-overlay::after { animation: none; display: none; } }
+
+/* Event cards form a restrained depth gallery after the cinematic opening. */
+.lp-programme .event-grid { perspective: 1100px; }
+.lp-programme .event-card { transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.75,.2,1), box-shadow .55s ease, border-color .3s ease; }
+.lp-programme .event-card:hover, .lp-programme .event-card:focus-within { transform: translateY(-9px) rotateX(2deg) scale(1.015); box-shadow: 0 20px 42px #112e2b26; z-index: 1; }
+.lp-programme .event-card img { transition: transform .7s cubic-bezier(.2,.75,.2,1); }
+.lp-programme .event-card:hover img, .lp-programme .event-card:focus-within img { transform: scale(1.055); }
+@media (prefers-reduced-motion: reduce) { .lp-programme .event-card, .lp-programme .event-card img { transition: none; transform: none !important; } }
+
+/* Profile photo editor */
+.photo-dialog { border: 0; padding: 0; width: min(94vw, 530px); max-height: min(90vh, 760px); border-radius: 24px; background: #f8faf8; color: #173229; box-shadow: 0 28px 90px #071c1bbb; overflow: auto; }
+.photo-dialog::backdrop { background: #071b1ac2; backdrop-filter: blur(8px); }
+.photo-dialog-card { padding: clamp(22px, 4vw, 36px); }
+.photo-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.photo-dialog-head h2 { margin: 0; font: 500 clamp(23px, 3vw, 30px)/1.15 var(--serif, Georgia, serif); }
+.photo-dialog-close { order: 2; flex: none; border: 1px solid #d7e0d9; background: white; color: #274339; border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; }
+.photo-dialog-close:hover { background: #e7f0e9; }
+.photo-dialog-preview-panel { display: grid; justify-items: center; gap: 12px; padding: 25px; margin-bottom: 19px; border: 1px solid #dbe6dc; border-radius: 18px; background: radial-gradient(circle at 50% 15%, #f6e9c6, transparent 54%), linear-gradient(145deg,#e8f2e9,#dbe9e2); }
+.photo-dialog-preview-panel h3 { margin: 0; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #456358; }
+.photo-dialog-preview { width: 126px; height: 126px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #174f3e; color: white; font: 50px var(--serif, Georgia, serif); box-shadow: 0 8px 24px #133f3929, 0 0 0 6px #ffffff9e; }
+.photo-dialog-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-dialog-list { display: grid; gap: 10px; }
+.photo-dialog-form { margin: 0; }
+.photo-dialog-row { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 15px; padding: 11px 16px; border: 1px solid #d9e3dc; border-radius: 14px; background: white; color: #173a30; text-align: left; cursor: pointer; font-weight: 650; transition: border-color .2s, background .2s, transform .2s; }
+.photo-dialog-row:hover, .photo-dialog-row:focus-within { border-color: #63a989; background: #f3faf5; transform: translateY(-2px); }
+.photo-dialog-row-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #e6f2e9; color: #236b4e; }
+.photo-dialog-row-danger { color: #a13e42; }
+.photo-dialog-row-danger .photo-dialog-row-icon { background: #fbecee; color: #a13e42; }
+.photo-dialog-note { display: flex; align-items: flex-start; gap: 8px; margin: 18px 0 0; font-size: 11px; color: #657d70; }
+.photo-dialog-note svg { flex: none; margin-top: 2px; }
+.photo-camera-stage { overflow: hidden; border-radius: 16px; background: #132821; aspect-ratio: 4/3; }
+.photo-camera-stage video, .photo-camera-stage img { width: 100%; height: 100%; object-fit: cover; }
+.photo-camera-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.photo-camera-status { margin: 10px 0; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .photo-dialog-row { transition: none; } .photo-dialog-row:hover { transform: none; } }
