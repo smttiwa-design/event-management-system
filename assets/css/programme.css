@@ -2,8 +2,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .detail-cover img { view-transition-name: programme-cover; }
   ::view-transition-group(programme-cover) { animation-duration: .55s; animation-timing-function: cubic-bezier(.22,.78,.22,1); overflow:hidden; border-radius:14px; box-shadow:0 4px 24px color-mix(in srgb,var(--cover-accent,#ab9453) 45%,transparent); }
-  .ticket-arrival { position:relative; transform-origin:center; animation:booking-turn .85s ease-out both; }
-  .ticket-arrival::after { content:'Booking confirmed'; position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; border-radius:inherit; background:#154938; color:#fff8de; font:2rem var(--serif,serif); animation:booking-face .85s both; }
+  .ticket-arrival { position:relative; transform-origin:center; animation:booking-turn 1.6s cubic-bezier(.45,.08,.25,1) both; }
+  .ticket-arrival::after { content:'Booking confirmed'; position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; border-radius:inherit; background:#154938; color:#fff8de; font:2rem var(--serif,serif); animation:booking-face 1.6s both; }
   @keyframes booking-turn { 0%,16% {transform:perspective(1400px) rotateY(0)} 46% {transform:perspective(1400px) rotateY(86deg)} 47% {transform:perspective(1400px) rotateY(-86deg)} 100% {transform:none} }
   @keyframes booking-face { 0%,46% {opacity:1} 47%,100% {opacity:0;visibility:hidden} }
 }

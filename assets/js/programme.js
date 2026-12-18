@@ -22,7 +22,7 @@
             animations.push(tile.animate([
               { opacity: 1, transform: 'scale(1)' },
               { opacity: 0, transform: 'scale(.12)' }
-            ], { duration: 320, delay: 470 + order * 850 + ripple, fill: 'both', easing: 'ease-out' }));
+            ], { duration: 560, delay: 900 + order * 1700 + ripple, fill: 'both', easing: 'ease-out' }));
           }
         }
         qr.append(cover);
