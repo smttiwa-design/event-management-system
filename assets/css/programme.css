@@ -6,10 +6,11 @@
   .ticket-arrival::after { content:'Booking confirmed'; position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; border-radius:inherit; background:#154938; color:#fff8de; font:2rem var(--serif,serif); animation:booking-face .85s both; }
   @keyframes booking-turn { 0%,16% {transform:perspective(1400px) rotateY(0)} 46% {transform:perspective(1400px) rotateY(86deg)} 47% {transform:perspective(1400px) rotateY(-86deg)} 100% {transform:none} }
   @keyframes booking-face { 0%,46% {opacity:1} 47%,100% {opacity:0;visibility:hidden} }
-  .ticket-arrival .pass-qr { animation: qr-emerge .7s .38s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes qr-emerge { from { opacity:0; transform: perspective(650px) rotateY(-28deg) scale(.88); filter: blur(8px); } to { opacity:1; transform:none; filter:none; } }
 }
-@media print { .ticket-arrival::after {display:none} .ticket-arrival, .ticket-arrival .pass-qr {animation:none} }
+.ticket-arrival .pass-qr { position:relative; }
+.qr-build { position:absolute; inset:8px; display:grid; grid-template-columns:repeat(12,1fr); grid-template-rows:repeat(12,1fr); pointer-events:none; overflow:hidden; background:transparent; }
+.qr-build span { display:block; background:#fff; outline:1px solid #fff; }
+@media print { .ticket-arrival::after, .qr-build {display:none} .ticket-arrival {animation:none} }
 .seat-meter {display:flex; align-items:center; gap:.35rem; margin:.4rem 0; color:inherit; font-variant-numeric:tabular-nums}
 .seat-meter svg {flex:none}.lp-slide .seat-meter {margin:0; font-size:.82em}.lp-slide .seat-meter svg {width:35px;height:20px}
 .planner-links,.calendar-month,.next-pass,.history-row {display:flex;align-items:center;gap:1rem;justify-content:space-between}
