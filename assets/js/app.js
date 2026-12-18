@@ -14,8 +14,8 @@ document.querySelectorAll('select[data-auto-submit]').forEach(select => {
 });
 
 const photoDialog = document.querySelector('[data-photo-dialog]');
-const photoDialogTrigger = document.querySelector('[data-photo-dialog-open]');
-if (photoDialog && photoDialogTrigger) {
+const photoDialogTriggers = document.querySelectorAll('[data-photo-dialog-open]');
+if (photoDialog && photoDialogTriggers.length) {
   const photoList = photoDialog.querySelector('.photo-dialog-list');
   const photoPreviewPanel = photoDialog.querySelector('.photo-dialog-preview-panel');
   const cameraPanel = photoDialog.querySelector('[data-photo-camera]');
@@ -104,7 +104,7 @@ if (photoDialog && photoDialogTrigger) {
     cameraForm.submit();
   };
 
-  photoDialogTrigger.addEventListener('click', () => photoDialog.showModal());
+  photoDialogTriggers.forEach(trigger => trigger.addEventListener('click', () => photoDialog.showModal()));
   photoDialog.querySelectorAll('[data-photo-dialog-close]').forEach(button => {
     button.addEventListener('click', () => photoDialog.close());
   });

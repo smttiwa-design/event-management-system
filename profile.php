@@ -69,6 +69,7 @@ render_header($pageTitle);
             <div class="profile-summary-copy">
                 <h2><?= e(user()['name']) ?></h2>
                 <p>UID: <?= e(account_uid((int)user()['id'])) ?></p>
+                <button type="button" class="profile-edit-photo button button-ghost button-small" data-photo-dialog-open>Change profile photo</button>
                 <noscript>
                     <form class="profile-photo-fallback" method="post" enctype="multipart/form-data">
                         <?= csrf_field() ?>
