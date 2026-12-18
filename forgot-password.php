@@ -23,7 +23,7 @@ if (is_post()) {
     } elseif ($email === '' || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Enter a valid email address.';
     } elseif (!$mailReady) {
-        $error = 'Email delivery is not configured yet. Add SMTP settings in .env and set MAIL_ENABLED=1.';
+        $error = 'Email delivery is temporarily unavailable. Please try again later.';
     } else {
         $result = password_reset_request($email, $role);
         $_SESSION['password_reset'] = [
@@ -33,7 +33,7 @@ if (is_post()) {
             'requested_at' => time(),
         ];
         flash('success', 'If that email is registered, a 6-digit code is on its way. It expires in 15 minutes.');
-        redirect('reset-password.php' . ($role === 'admin' ? '?role=admin' : ''));
+        redirect('reset-password.php' . ($role === 'any' ? '' : '?role=' . $role));
     }
 }
 
@@ -47,14 +47,14 @@ render_header($pageTitle);
     <div class="auth-copy">
         <span class="eyebrow">Password recovery</span>
         <h1><?= $role === 'admin' ? 'Restore admin access.' : 'Forgot your password?' ?></h1>
-        <p>Enter the email address on your <?= $role === 'admin' ? 'administrator' : 'user' ?> account and we will send a 6-digit reset code. The code expires after 15 minutes.</p>
+        <p>Enter the email address on your account and we will send a 6-digit reset code. The code expires after 15 minutes.</p>
         <div class="mini-orbit"><i></i><b><?= $role === 'admin' ? 'A' : 'U' ?></b></div>
     </div>
     <form class="form-card" method="post" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="role" value="<?= e($role) ?>">
         <div class="form-heading"><h2>Send reset code</h2><p>Use the same email that is saved on your account.</p></div>
-        <?php if (!$mailReady): ?><p class="field-error">Email delivery is not configured yet. Add SMTP settings in .env and set MAIL_ENABLED=1.</p><?php endif; ?>
+        <?php if (!$mailReady): ?><p class="field-error">Email delivery is temporarily unavailable. Please try again later.</p><?php endif; ?>
         <label>Email address<input type="email" name="email" value="<?= e(post_text('email', $prefill)) ?>" autocomplete="email" maxlength="190" required></label>
         <button class="button button-full" type="submit">Email me a code</button>
         <a class="form-alt-link" href="<?= e(url(logged_in() ? 'profile.php' : password_reset_login_path($role))) ?>">Back to <?= logged_in() ? 'profile' : ($role === 'admin' ? 'admin ' : '') . 'login' ?></a>

@@ -73,8 +73,8 @@ $navItems = $isAdmin ? [
 <a  href="<?= e(url('events.php')) ?>">Events</a>
 <a href="<?= e(url('campus.php')) ?>">Campus planner</a>
 <a href="<?= e(url('index.php#field-notes')) ?>">How it works</a>
-<a class="login-link" href="<?= e(url('login.php')) ?>">Sign in</a>
-<a class="button button-small button-dark" href="<?= e(url('register.php')) ?>">Get access <span aria-hidden="true">↗</span></a>
+<a class="login-link" href="<?= e(url('login.php')) ?>">Login</a>
+<a class="button button-small button-dark" href="<?= e(url('register.php')) ?>">Sign up <span aria-hidden="true">↗</span></a>
 </nav>
 </header>
 <?php endif; ?>

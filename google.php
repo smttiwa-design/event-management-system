@@ -22,15 +22,14 @@ $secret = getenv('GOOGLE_CLIENT_SECRET');
 $callback = getenv('GOOGLE_REDIRECT_URI');
 if (!$client || !$secret || !$callback) {
     flash('error', 'Google sign-in is available after the local administrator configures it. You can sign in with your email or student ID.');
-    redirect(($_GET['role'] ?? '') === 'admin' ? 'admin-login.php' : 'login.php');
+    redirect('login.php');
 }
 
 if (!isset($_GET['state'], $_GET['code']) && !isset($_GET['error'])) {
-    $role = ($_GET['role'] ?? '') === 'admin' ? 'admin' : 'user';
     $state = bin2hex(random_bytes(32));
     $verifier = bin2hex(random_bytes(32));
     $next = is_string($_GET['next'] ?? null) && preg_match('/^event-detail\.php\?id=\d+$/D', $_GET['next']) ? $_GET['next'] : '';
-    $_SESSION['google_attempt'] = compact('state', 'role', 'verifier', 'next') + ['expires' => time() + 600];
+    $_SESSION['google_attempt'] = compact('state', 'verifier', 'next') + ['expires' => time() + 600];
     $params = ['client_id' => $client, 'redirect_uri' => $callback, 'response_type' => 'code',
         'scope' => 'openid email profile', 'state' => $state, 'code_challenge_method' => 'S256',
         'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=')];
@@ -40,7 +39,7 @@ if (!isset($_GET['state'], $_GET['code']) && !isset($_GET['error'])) {
 
 $attempt = $_SESSION['google_attempt'] ?? [];
 unset($_SESSION['google_attempt']);
-$login = ($attempt['role'] ?? '') === 'admin' ? 'admin-login.php' : 'login.php';
+$login = 'login.php';
 try {
     if (!$attempt || time() > $attempt['expires'] || !is_string($_GET['state'] ?? null)
         || !hash_equals($attempt['state'], $_GET['state']) || !is_string($_GET['code'] ?? null)) {
@@ -55,17 +54,18 @@ try {
     if (empty($info['sub']) || ($info['email_verified'] ?? false) !== true || !filter_var($info['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
         throw new RuntimeException('Unverified Google identity');
     }
-    $stmt = db()->prepare('SELECT u.id, u.name, u.roll_number, u.college, u.email, u.phone, u.role, u.created_at FROM google_accounts g JOIN users u ON u.id=g.user_id WHERE g.subject=? AND u.role=?');
-    $stmt->execute([$info['sub'], $attempt['role']]);
+    $stmt = db()->prepare('SELECT u.id, u.name, u.roll_number, u.college, u.email, u.phone, u.role, u.created_at FROM google_accounts g JOIN users u ON u.id=g.user_id WHERE g.subject=?');
+    $stmt->execute([$info['sub']]);
     if ($account = $stmt->fetch()) {
         session_regenerate_id(true);
         $_SESSION['user'] = $account;
         redirect($account['role'] === 'admin' ? 'admin/dashboard.php' : ($attempt['next'] ?: 'user-dashboard.php'));
     }
-    $_SESSION['google_pending'] = ['email' => strtolower($info['email']), 'sub' => $info['sub'], 'role' => $attempt['role'], 'expires' => time()+600];
-    $exists = db()->prepare('SELECT id FROM users WHERE email=? AND role=?');
-    $exists->execute([$info['email'], $attempt['role']]);
-    if (!$exists->fetchColumn() && $attempt['role'] === 'user') {
+    $exists = db()->prepare('SELECT role FROM users WHERE email=? LIMIT 1');
+    $exists->execute([$info['email']]);
+    $existingRole = $exists->fetchColumn();
+    $_SESSION['google_pending'] = ['email' => strtolower($info['email']), 'sub' => $info['sub'], 'role' => $existingRole ?: 'user', 'expires' => time()+600];
+    if (!$existingRole) {
         flash('success', 'Complete your attendee profile to finish setting up Google sign-in.');
         redirect('register.php' . ($attempt['next'] ? '?next='.rawurlencode($attempt['next']) : ''));
     }

@@ -357,7 +357,7 @@ function require_login(?string $role = null): void
     if ($role === 'admin') header('X-Robots-Tag: noindex, nofollow');
     if (!logged_in()) {
         flash('error', 'Please sign in to continue.');
-        redirect($role === 'admin' ? 'admin-login.php' : 'login.php');
+        redirect('login.php');
     }
 
     if ($role !== null && user()['role'] !== $role) {
@@ -389,9 +389,9 @@ function refresh_session_user(): void
 }
 
 // Sign-in accepts either the account email or the roll/student ID.
-function find_login_account(string $identifier, string $role): ?array
+function find_login_account(string $identifier, string $role = 'any'): ?array
 {
-    if (!in_array($role, ['user', 'admin'], true)) {
+    if (!in_array($role, ['any', 'user', 'admin'], true)) {
         return null;
     }
     $identifier = trim($identifier);
@@ -399,8 +399,9 @@ function find_login_account(string $identifier, string $role): ?array
         return null;
     }
     $statement = db()->prepare('SELECT id, name, roll_number, college, email, phone, password, role, created_at
-        FROM users WHERE role = ? AND (roll_number = ? OR email = ?) LIMIT 1');
-    $statement->execute([$role, normalize_roll_number($identifier), strtolower($identifier)]);
+        FROM users WHERE (? = \'any\' OR role = ?) AND (roll_number = ? OR email = ?)
+        ORDER BY (email = ?) DESC LIMIT 1');
+    $statement->execute([$role, $role, normalize_roll_number($identifier), strtolower($identifier), strtolower($identifier)]);
     return $statement->fetch() ?: null;
 }
 

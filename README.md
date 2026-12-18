@@ -23,7 +23,7 @@ The initial administrator is locked. Run `C:\xampp\php\php.exe bin\provision-adm
 
 Default database settings use 127.0.0.1, port 3306, user root and an empty password. To use other credentials, copy .env.example to .env and edit the DB settings.
 
-Email delivery requires SMTP settings. Optional Google sign-in requires a Google OAuth web client, a client secret and the exact localhost callback for your chosen directory. Set these in .env and register the same callback in Google Cloud. On first use, sign in with the local account password to connect the verified Google identity.
+Email delivery uses SMTP for XAMPP or Brevo's HTTPS transactional API on Render. Configure a verified sender and set `MAIL_ENABLED=1`, `MAIL_FROM`, `MAIL_TRANSPORT=brevo` and `BREVO_API_KEY` in Render's environment, or configure the SMTP settings locally. Keep provider credentials out of Git. Optional Google sign-in requires a Google OAuth web client, a client secret and the exact localhost callback for your chosen directory. Set these in .env and register the same callback in Google Cloud. On first use, sign in with the local account password to connect the verified Google identity.
 
 ## Booking history and campus planner
 

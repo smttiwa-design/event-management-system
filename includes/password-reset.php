@@ -6,29 +6,29 @@ declare(strict_types=1);
 
 function password_reset_role(): string
 {
-    $role = $_POST['role'] ?? $_GET['role'] ?? 'user';
-    return is_string($role) && $role === 'admin' ? 'admin' : 'user';
+    $role = $_POST['role'] ?? $_GET['role'] ?? 'any';
+    return is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : 'any';
 }
 
 function password_reset_login_path(string $role): string
 {
-    return $role === 'admin' ? 'admin-login.php' : 'login.php';
+    return 'login.php';
 }
 
 function password_reset_request_path(string $role): string
 {
-    return 'forgot-password.php' . ($role === 'admin' ? '?role=admin' : '');
+    return 'forgot-password.php' . ($role === 'any' ? '' : '?role=' . $role);
 }
 
 function password_reset_mail_ready(): bool
 {
-    return getenv('MAIL_ENABLED') === '1' && (string)getenv('MAIL_FROM') !== '';
+    return system_mail_ready();
 }
 
 function password_reset_find_user(string $email, string $role): ?array
 {
-    $statement = db()->prepare('SELECT id, name, email, role FROM users WHERE email = ? AND role = ? LIMIT 1');
-    $statement->execute([$email, $role]);
+    $statement = db()->prepare("SELECT id, name, email, role FROM users WHERE email = ? AND (? = 'any' OR role = ?) LIMIT 1");
+    $statement->execute([$email, $role, $role]);
     return $statement->fetch() ?: null;
 }
 
@@ -63,7 +63,7 @@ function password_reset_request(string $email, string $role): array
         throw $exception;
     }
 
-    $sent = password_reset_send_code($user, $code, $role);
+    $sent = password_reset_send_code($user, $code, $user['role']);
     if (!$sent) {
         // Do not leave a code behind that the recipient never received.
         db()->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
@@ -74,8 +74,8 @@ function password_reset_request(string $email, string $role): array
 
 function password_reset_send_code(array $user, string $code, string $role): bool
 {
-    if (getenv('MAIL_ENABLED') !== '1' || !getenv('MAIL_FROM')) {
-        error_log('Password reset email was not sent: MAIL_ENABLED is off or MAIL_FROM is missing.');
+    if (!system_mail_ready()) {
+        error_log('Password reset email was not sent: mail transport is not configured.');
         return false;
     }
 
@@ -96,7 +96,7 @@ function password_reset_complete(int $userId, string $role, string $code, string
     $account = $pdo->prepare('SELECT id, role FROM users WHERE id = ? LIMIT 1');
     $account->execute([$userId]);
     $user = $account->fetch();
-    if (!$user || $user['role'] !== $role) {
+    if (!$user || ($role !== 'any' && $user['role'] !== $role)) {
         return 'That reset request is no longer valid. Start again.';
     }
 
@@ -116,12 +116,19 @@ function password_reset_complete(int $userId, string $role, string $code, string
         return 'Too many incorrect attempts. Request a new code.';
     }
     if (!password_verify($code, $reset['code_hash'])) {
-        $pdo->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?')->execute([$reset['id']]);
+        $pdo->prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ? AND used_at IS NULL AND attempts < 5')->execute([$reset['id']]);
         return 'That code is incorrect. Check the email and try again.';
     }
 
     $pdo->beginTransaction();
     try {
+        // Claim this code atomically before changing the password.
+        $claim = $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND used_at IS NULL AND attempts < 5 AND expires_at >= ?');
+        $claim->execute([$reset['id'], $userId, date('Y-m-d H:i:s')]);
+        if ($claim->rowCount() !== 1) {
+            $pdo->rollBack();
+            return 'That code is invalid or has expired. Request a new one.';
+        }
         $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
         $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
         $pdo->commit();
