@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Database-backed sessions for serverless hosting. Registered from
 // includes/functions.php when DB_SESSION=1. Local XAMPP keeps file sessions.
 
-final class EmsDbSessionHandler implements SessionHandlerInterface
+final class EmsDbSessionHandler implements SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
 {
     public function __construct(private PDO $pdo)
     {
@@ -26,6 +26,19 @@ final class EmsDbSessionHandler implements SessionHandlerInterface
         $statement->execute([$id, time()]);
         $data = $statement->fetchColumn();
         return $data === false ? '' : (string)$data;
+    }
+
+    public function validateId(string $id): bool
+    {
+        $statement = $this->pdo->prepare('SELECT 1 FROM php_sessions WHERE id = ? AND expires_at > ?');
+        $statement->execute([$id, time()]);
+        return (bool)$statement->fetchColumn();
+    }
+
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        $statement = $this->pdo->prepare('UPDATE php_sessions SET expires_at = ? WHERE id = ? AND expires_at > ?');
+        return $statement->execute([time() + 3600, $id, time()]);
     }
 
     public function write(string $id, string $data): bool

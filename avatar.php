@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
 
-$userId = (int)($_GET['u'] ?? 0);
+$userId = filter_input(INPUT_GET, 'u', FILTER_VALIDATE_INT) ?: 0;
 $viewer = logged_in() ? user() : null;
 $isAdmin = $viewer !== null && ($viewer['role'] ?? '') === 'admin';
 if ($viewer === null || $userId < 1 || ($userId !== (int)$viewer['id'] && !$isAdmin)) {
@@ -33,6 +33,6 @@ if (!$photo || !in_array($photo['mime'], $allowed, true) || $photo['data'] === '
 
 header('Content-Type: ' . $photo['mime']);
 header('Content-Length: ' . strlen($photo['data']));
-header('Cache-Control: private, max-age=31536000, immutable');
+header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 echo $photo['data'];

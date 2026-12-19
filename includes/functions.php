@@ -351,6 +351,23 @@ function logged_in(): bool
     return isset($_SESSION['user']);
 }
 
+function authenticate_session(array $account): void
+{
+    $_SESSION = [];
+    session_regenerate_id(true);
+    $_SESSION['auth_fingerprint'] = hash('sha256', $account['role'] . ':' . $account['password']);
+    unset($account['password']);
+    $_SESSION['user'] = $account;
+}
+
+function refresh_password_session(int $userId, string $hash): void
+{
+    if (logged_in() && (int)user()['id'] === $userId) {
+        $_SESSION['auth_fingerprint'] = hash('sha256', user()['role'] . ':' . $hash);
+        session_regenerate_id(true);
+    }
+}
+
 function require_login(?string $role = null): void
 {
     header('Cache-Control: private, no-store');
@@ -378,13 +395,16 @@ function refresh_session_user(): void
     if (!logged_in()) {
         return;
     }
-    $statement = db()->prepare('SELECT id, name, roll_number, college, email, phone, role, created_at FROM users WHERE id = ?');
+    $statement = db()->prepare('SELECT id, name, roll_number, college, email, phone, role, created_at, password FROM users WHERE id = ?');
     $statement->execute([user()['id']]);
     $fresh = $statement->fetch();
-    if ($fresh) {
+    $fingerprint = $_SESSION['auth_fingerprint'] ?? '';
+    if ($fresh && is_string($fingerprint) && hash_equals(hash('sha256', $fresh['role'] . ':' . $fresh['password']), $fingerprint)) {
+        unset($fresh['password']);
         $_SESSION['user'] = $fresh;
     } else {
-        unset($_SESSION['user'], $_SESSION['feedback_prompted']);
+        $_SESSION = [];
+        session_regenerate_id(true);
     }
 }
 
@@ -409,6 +429,11 @@ function find_login_account(string $identifier, string $role = 'any'): ?array
 function post_text(string $key, string $default = ''): string
 {
     return isset($_POST[$key]) && is_string($_POST[$key]) ? $_POST[$key] : $default;
+}
+
+function get_text(string $key, string $default = ''): string
+{
+    return isset($_GET[$key]) && is_string($_GET[$key]) ? $_GET[$key] : $default;
 }
 
 function normalize_roll_number(string $value): string

@@ -4,7 +4,7 @@ guest_only();
 $error = '';
 $identifier = trim(post_text('identifier'));
 if ($identifier === '') $identifier = trim(post_text('roll_number'));
-$next = (string)($_POST['next'] ?? $_GET['next'] ?? '');
+$next = post_text('next', get_text('next'));
 if (!preg_match('/^event-detail\.php\?id=\d+$/', $next)) $next = '';
 if (is_post()) {
     verify_csrf();
@@ -16,12 +16,11 @@ if (is_post()) {
             login_throttle_clear($identifier, 'any');
             if (password_needs_rehash($account['password'], PASSWORD_DEFAULT)) {
                 $rehash = db()->prepare('UPDATE users SET password = ? WHERE id = ?');
-                $rehash->execute([password_hash(post_text('password'), PASSWORD_DEFAULT), $account['id']]);
+                $account['password'] = password_hash(post_text('password'), PASSWORD_DEFAULT);
+                $rehash->execute([$account['password'], $account['id']]);
             }
             connect_pending_google_account($account);
-            unset($account['password']);
-            session_regenerate_id(true);
-            $_SESSION['user'] = $account;
+            authenticate_session($account);
             flash('success', 'Welcome back, ' . $account['name'] . '.');
             redirect($account['role'] === 'admin' ? 'admin/dashboard.php' : ($next ?: 'user-dashboard.php'));
         }

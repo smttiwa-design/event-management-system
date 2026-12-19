@@ -3,9 +3,9 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_login('user');
 
 $errors = [];
-$eventId = is_post() ? ($_POST['event_id'] ?? '') : ($_GET['event_id'] ?? '');
-$rating = $_POST['rating'] ?? '';
-$message = trim($_POST['message'] ?? '');
+$eventId = is_post() ? post_text('event_id') : get_text('event_id');
+$rating = post_text('rating');
+$message = trim(post_text('message'));
 $completedPrompt = isset($_GET['completed']) || isset($_POST['completed_prompt']);
 $now = date('Y-m-d H:i:s');
 

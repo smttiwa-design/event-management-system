@@ -54,11 +54,10 @@ try {
     if (empty($info['sub']) || ($info['email_verified'] ?? false) !== true || !filter_var($info['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
         throw new RuntimeException('Unverified Google identity');
     }
-    $stmt = db()->prepare('SELECT u.id, u.name, u.roll_number, u.college, u.email, u.phone, u.role, u.created_at FROM google_accounts g JOIN users u ON u.id=g.user_id WHERE g.subject=?');
+    $stmt = db()->prepare('SELECT u.id, u.name, u.roll_number, u.college, u.email, u.phone, u.role, u.created_at, u.password FROM google_accounts g JOIN users u ON u.id=g.user_id WHERE g.subject=?');
     $stmt->execute([$info['sub']]);
     if ($account = $stmt->fetch()) {
-        session_regenerate_id(true);
-        $_SESSION['user'] = $account;
+        authenticate_session($account);
         redirect($account['role'] === 'admin' ? 'admin/dashboard.php' : ($attempt['next'] ?: 'user-dashboard.php'));
     }
     $exists = db()->prepare('SELECT role FROM users WHERE email=? LIMIT 1');

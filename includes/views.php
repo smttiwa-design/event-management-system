@@ -51,7 +51,7 @@ $navItems = $isAdmin ? [
 <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=8-theme')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/theme.css?v=23-intro-motion')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/programme.css?v=4-qr-slow')) ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/interface.css?v=3')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/interface.css?v=4')) ?>">
 <script defer src="<?= e(url('assets/js/programme.js?v=3-qr-slow')) ?>"></script>
 <noscript><style>.page-home.intro-pending{overflow:auto!important}.page-home.intro-pending .site-header,.page-home.intro-pending .sidebar,.page-home.intro-pending .site-footer,.page-home.intro-pending #main-content>:not(.fan-scene),.page-home.intro-pending .fan-scene .lp-hero-inner,.page-home.intro-pending .fan-scene .lp-strip{visibility:visible!important}.page-home.intro-pending .fan-scene{position:relative!important;inset:auto!important;z-index:auto!important}.fan-scene .peacock-backdrop{visibility:visible!important}.lp-hero .rv,[data-observe],.reveal{opacity:1!important;transform:none!important;filter:none!important}.giant-word{display:none!important}.lp-hero-media video{display:none!important}</style></noscript>
 </head>
@@ -62,7 +62,7 @@ $navItems = $isAdmin ? [
 <span class="sidebar-label"><?= $isAdmin ? 'WORKSPACE' : 'YOUR SPACE' ?></span>
 <nav class="main-nav" aria-label="Main navigation">
 <?php foreach($navItems as [$path,$label,$symbol]): $active = $current === basename($path); ?><a class="<?= $active?'active':'' ?>" <?= $active?'aria-current="page"':'' ?> href="<?= e(url($path)) ?>"><span class="nav-icon" aria-hidden="true"><?= $symbol ?></span><?= e($label) ?></a><?php endforeach; ?>
-</nav><div class="sidebar-bottom"><a href="<?= e(url('profile.php')) ?>">Account settings <span>↗</span></a><a href="<?= e(url('logout.php')) ?>">Sign out <span>→</span></a><small><?= $isAdmin ? 'ADMIN WORKSPACE' : 'ATTENDEE WORKSPACE' ?></small></div></aside>
+</nav><div class="sidebar-bottom"><a href="<?= e(url('profile.php')) ?>">Account settings <span>↗</span></a><form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button class="sign-out-button" type="submit">Sign out <span>→</span></button></form><small><?= $isAdmin ? 'ADMIN WORKSPACE' : 'ATTENDEE WORKSPACE' ?></small></div></aside>
 <header class="site-header"><button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button><span class="header-title"><?= e($pageTitle) ?></span><a class="header-account" href="<?= e(url('profile.php')) ?>"><?php if ($headerPhotoUrl): ?><img class="avatar avatar-small" src="<?= e($headerPhotoUrl) ?>" alt="" width="35" height="35"><?php else: ?><span class="avatar avatar-small"><?= e(mb_strtoupper(mb_substr(user()['name'],0,1))) ?></span><?php endif; ?><span><strong><?= e(user()['name']) ?></strong></span></a></header>
 <?php else: ?>
 <header class="site-header">

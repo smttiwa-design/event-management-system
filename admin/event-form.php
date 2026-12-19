@@ -43,7 +43,7 @@ if (is_post()) {
     if (isset($_POST['landmark'])) $landmark=trim(post_text('landmark'));
     if (mb_strlen($landmark)>180) $errors['landmark']='Use up to 180 characters.';
     foreach (['title', 'category', 'description', 'venue', 'starts_at', 'ends_at', 'capacity', 'status'] as $key) {
-        $event[$key] = trim((string)($_POST[$key] ?? ''));
+        $event[$key] = trim(post_text($key));
     }
 
     if (mb_strlen($event['title']) < 3 || mb_strlen($event['title']) > 160) $errors['title'] = 'Title must be between 3 and 160 characters.';

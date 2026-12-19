@@ -40,21 +40,29 @@ function password_reset_request(string $email, string $role): array
         return ['user_id' => 0, 'email' => $email, 'sent' => false, 'recent' => false];
     }
 
-    // One code per minute. The previous unexpired code stays valid during the cooldown.
-    $recent = db()->prepare('SELECT created_at FROM password_resets WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1');
-    $recent->execute([$user['id']]);
-    $last = $recent->fetchColumn();
-    if ($last && strtotime((string)$last) > time() - 60) {
-        return ['user_id' => (int)$user['id'], 'email' => $user['email'], 'sent' => false, 'recent' => true];
-    }
-
     $code = (string)random_int(100000, 999999);
     $pdo = db();
     $pdo->beginTransaction();
     try {
+        // Serialize issuance for the same account and keep the existing code during cooldown.
+        $lock = $pdo->prepare('SELECT id, email, role FROM users WHERE id = ? FOR UPDATE');
+        $lock->execute([$user['id']]);
+        $lockedUser = $lock->fetch();
+        if (!$lockedUser || strcasecmp($lockedUser['email'], $user['email']) !== 0 || $lockedUser['role'] !== $user['role']) {
+            $pdo->rollBack();
+            return ['user_id' => 0, 'email' => $email, 'sent' => false, 'recent' => false];
+        }
+        $recent = $pdo->prepare('SELECT created_at FROM password_resets WHERE user_id = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1');
+        $recent->execute([$user['id']]);
+        $last = $recent->fetchColumn();
+        if ($last && strtotime((string)$last) > time() - 60) {
+            $pdo->commit();
+            return ['user_id' => (int)$user['id'], 'email' => $user['email'], 'sent' => false, 'recent' => true];
+        }
         $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
         $insert = $pdo->prepare('INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES (?, ?, ?)');
         $insert->execute([$user['id'], password_hash($code, PASSWORD_DEFAULT), date('Y-m-d H:i:s', time() + 900)]);
+        $resetId = (int)$pdo->lastInsertId();
         $pdo->commit();
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
@@ -66,7 +74,7 @@ function password_reset_request(string $email, string $role): array
     $sent = password_reset_send_code($user, $code, $user['role']);
     if (!$sent) {
         // Do not leave a code behind that the recipient never received.
-        db()->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$user['id']]);
+        db()->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ? AND used_at IS NULL')->execute([$resetId]);
     }
 
     return ['user_id' => (int)$user['id'], 'email' => $user['email'], 'sent' => $sent, 'recent' => false];
@@ -122,6 +130,13 @@ function password_reset_complete(int $userId, string $role, string $code, string
 
     $pdo->beginTransaction();
     try {
+        $accountLock = $pdo->prepare('SELECT role FROM users WHERE id = ? FOR UPDATE');
+        $accountLock->execute([$userId]);
+        $currentRole = $accountLock->fetchColumn();
+        if (!$currentRole || ($role !== 'any' && $currentRole !== $role)) {
+            $pdo->rollBack();
+            return 'That reset request is no longer valid. Start again.';
+        }
         // Claim this code atomically before changing the password.
         $claim = $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND used_at IS NULL AND attempts < 5 AND expires_at >= ?');
         $claim->execute([$reset['id'], $userId, date('Y-m-d H:i:s')]);
@@ -129,9 +144,11 @@ function password_reset_complete(int $userId, string $role, string $code, string
             $pdo->rollBack();
             return 'That code is invalid or has expired. Request a new one.';
         }
-        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([$passwordHash, $userId]);
         $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
         $pdo->commit();
+        refresh_password_session($userId, $passwordHash);
         return true;
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {

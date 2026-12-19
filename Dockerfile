@@ -14,6 +14,7 @@ RUN apt-get update \
       '    Require all denied' \
       '</DirectoryMatch>' \
       'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' \
+      'Header always set Strict-Transport-Security "max-age=31536000"' \
       > /etc/apache2/conf-available/ems.conf \
     && a2enconf ems \
     && printf '%s\n' 'display_errors=Off' 'display_startup_errors=Off' 'log_errors=On' 'expose_php=Off' 'session.use_strict_mode=1' > /usr/local/etc/php/conf.d/ems-security.ini \

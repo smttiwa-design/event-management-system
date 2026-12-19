@@ -27,6 +27,8 @@
   .sidebar .main-nav > a.active { background: #285846; color: #fff; box-shadow: inset 3px 0 var(--ui-gold); }
   .sidebar .nav-icon { color: #c6e0d0; font-size: 16px; }
   .sidebar-bottom a { font: 600 12px var(--sans); color: #c7ddcf; text-transform: none; letter-spacing: 0; padding: 4px 0; }
+  .sidebar-bottom .sign-out-button { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; padding: 4px 0; color: #c7ddcf; background: transparent; font: 600 12px var(--sans); text-align: left; }
+  .sidebar-bottom .sign-out-button:hover { color: var(--gold-2); }
   .sidebar-bottom small { color: #a7c3b4; }
   .header-title { font: 700 14px var(--sans); color: var(--ui-text); letter-spacing: 0; text-transform: none; }
   .header-account strong { font-size: 13px; }

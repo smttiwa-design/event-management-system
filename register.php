@@ -7,7 +7,7 @@ if (!is_post() && !empty($_SESSION['google_pending']) && $_SESSION['google_pendi
     $account['email'] = $_SESSION['google_pending']['email'];
 }
 $interests = interest_input();
-$next = (string)($_POST['next'] ?? $_GET['next'] ?? '');
+$next = post_text('next', get_text('next'));
 if (!preg_match('/^event-detail\.php\?id=\d+$/', $next)) $next = '';
 
 if (is_post()) {
@@ -26,15 +26,16 @@ if (is_post()) {
         try {
             db()->beginTransaction();
             $statement = db()->prepare("INSERT INTO users (name, roll_number, college, email, password, role) VALUES (?, ?, ?, ?, ?, 'user')");
-            $statement->execute([$account['name'], $account['roll_number'], $account['college'], $account['email'], password_hash($password, PASSWORD_DEFAULT)]);
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            $statement->execute([$account['name'], $account['roll_number'], $account['college'], $account['email'], $passwordHash]);
             $account['id'] = (int)db()->lastInsertId();
             $account['role'] = 'user';
             save_interests($account['id'], $interests);
             $googleLinked = connect_pending_google_account($account);
             db()->commit();
             if ($googleLinked) {
-                session_regenerate_id(true);
-                $_SESSION['user'] = $account;
+                $account['password'] = $passwordHash;
+                authenticate_session($account);
                 redirect($next ?: 'user-dashboard.php');
             }
             flash('success', 'Account created. Sign in with your roll number or email and your password.');

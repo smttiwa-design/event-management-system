@@ -7,7 +7,7 @@ $photo = profile_photo_meta((int)user()['id']);
 $photoUrl = profile_photo_url($photo, (int)user()['id']);
 if (is_post()) {
     verify_csrf();
-    $action = (string)($_POST['action'] ?? '');
+    $action = post_text('action');
 
     if ($action === 'photo-remove') {
         try {
@@ -35,16 +35,35 @@ if (is_post()) {
     }
 
     $errors = account_errors($account, (int)user()['id']);
+    $emailChanged = strcasecmp($account['email'], user()['email']) !== 0;
+    if (!$errors && $emailChanged) {
+        if (!action_throttle('profile-email:' . (int)user()['id'], 10, 900)) {
+            $errors['current_password'] = 'Too many attempts. Try again in 15 minutes.';
+        } else {
+            $check = db()->prepare('SELECT password FROM users WHERE id = ?');
+            $check->execute([user()['id']]);
+            if (!password_verify(post_text('current_password'), (string)$check->fetchColumn())) {
+                $errors['current_password'] = 'Enter your current password to change your sign-in email.';
+            }
+        }
+    }
     if (!$errors) {
         try {
+            $pdo = db();
+            $pdo->beginTransaction();
             $values = [$account['name'], $account['roll_number'], $account['college'], $account['email'], $account['phone'] ?: null];
             $values[] = user()['id'];
-            $statement = db()->prepare('UPDATE users SET name = ?, roll_number = ?, college = ?, email = ?, phone = ? WHERE id = ?');
+            $statement = $pdo->prepare('UPDATE users SET name = ?, roll_number = ?, college = ?, email = ?, phone = ? WHERE id = ?');
             $statement->execute($values);
+            if ($emailChanged) {
+                $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')->execute([user()['id']]);
+            }
+            $pdo->commit();
             refresh_session_user();
             flash('success', 'Profile updated.');
             redirect('profile.php');
         } catch (PDOException $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             $errors = account_save_errors($exception, $account, (int)user()['id']);
         }
     }
@@ -95,7 +114,13 @@ render_header($pageTitle);
                     <h3>Personal details</h3>
                     <p>These details appear on your event registrations and passes.</p>
                 </div>
-                <div class="profile-fields"><?php render_account_fields($account, $errors, true); ?></div>
+                <div class="profile-fields"><?php render_account_fields($account, $errors, true); ?>
+                    <label>Current password (only when changing email)
+                        <input type="password" name="current_password" autocomplete="current-password">
+                        <small>Confirms your identity before changing the recovery email.</small>
+                        <small class="field-error"><?= e($errors['current_password'] ?? '') ?></small>
+                    </label>
+                </div>
             </section>
             <section class="profile-section">
                 <div class="profile-section-head">

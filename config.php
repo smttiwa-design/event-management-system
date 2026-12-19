@@ -27,6 +27,16 @@ function db(): PDO
         return $pdo;
     }
 
+    if (getenv('RENDER') === 'true') {
+        foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'DB_SSL_CA'] as $required) {
+            if (getenv($required) === false || getenv($required) === '') {
+                error_log('Required production database configuration is missing: ' . $required);
+                http_response_code(503);
+                exit('The service is temporarily unavailable. Please try again later.');
+            }
+        }
+    }
+
     $host = getenv('DB_HOST') ?: '127.0.0.1';
     $port = getenv('DB_PORT') ?: '3306';
     $name = getenv('DB_NAME') ?: 'event_management_local';

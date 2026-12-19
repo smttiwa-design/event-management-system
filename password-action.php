@@ -28,12 +28,15 @@ if (!is_string($token) || !hash_equals(csrf_token(), $token)) {
     password_action_response(419, ['ok' => false, 'message' => 'Your session expired. Refresh the page and try again.']);
 }
 
-$action = (string)($_POST['action'] ?? '');
+$action = post_text('action');
 $userId = (int)user()['id'];
 $role = (string)user()['role'];
 
 try {
     if ($action === 'change') {
+        if (!action_throttle('password-change:' . $userId, 10, 900)) {
+            password_action_response(429, ['ok' => false, 'message' => 'Too many password change attempts. Try again in 15 minutes.']);
+        }
         $current = post_text('current_password');
         $password = post_text('password');
         $confirm = post_text('password_confirm');
@@ -58,10 +61,15 @@ try {
             password_action_response(422, ['ok' => false, 'message' => 'Choose a new password that is different from your current one.']);
         }
 
-        db()->prepare('UPDATE users SET password = ? WHERE id = ?')
-            ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $update = db()->prepare('UPDATE users SET password = ? WHERE id = ? AND password = ?');
+        $update->execute([$passwordHash, $userId, $account['password']]);
+        if ($update->rowCount() !== 1) {
+            password_action_response(409, ['ok' => false, 'message' => 'Your password changed. Sign in again and retry.']);
+        }
         db()->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL')
             ->execute([$userId]);
+        refresh_password_session($userId, $passwordHash);
 
         password_action_response(200, [
             'ok' => true,
@@ -70,6 +78,9 @@ try {
     }
 
     if ($action === 'forgot-send') {
+        if (!action_throttle('password-reset-request', 10, 3600)) {
+            password_action_response(429, ['ok' => false, 'message' => 'Too many reset requests. Try again later.']);
+        }
         if (!password_reset_mail_ready()) {
             password_action_response(503, ['ok' => false, 'message' => 'Email delivery is not configured yet. Please contact the site administrator.']);
         }

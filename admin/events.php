@@ -2,8 +2,8 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_login('admin');
 
-$search = trim($_GET['q'] ?? '');
-$sort = $_GET['sort'] ?? 'newest';
+$search = mb_substr(trim(get_text('q')), 0, 200);
+$sort = get_text('sort', 'newest');
 $sortSql = match ($sort) {
     'name' => 'e.title ASC',
     'date' => 'e.starts_at ASC',
@@ -17,7 +17,7 @@ if ($search !== '') {
     $term = '%' . $search . '%';
     $params = [$term, $term];
 }
-$status = $_GET['status'] ?? '';
+$status = get_text('status');
 if (!in_array($status, ['draft', 'published', 'completed'], true)) $status = '';
 if ($status !== '') {
     $where .= ' AND e.status = ?';

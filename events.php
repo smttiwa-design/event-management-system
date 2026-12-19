@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
-$search = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : ''; 
+$search = mb_substr(trim(get_text('q')), 0, 200);
 $sort = is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'soonest';
 $sortSql = match ($sort) {
     'latest' => 'e.starts_at DESC',
