@@ -106,5 +106,5 @@ render_header('Reset password');
         <a class="form-alt-link" href="<?= e(url(logged_in() ? 'profile.php' : password_reset_login_path($role))) ?>">Back to <?= logged_in() ? 'profile' : 'login' ?></a>
     </form>
 </section>
-<script src="<?= e(url('assets/js/recovery.js?v=6')) ?>" defer></script>
+<script src="<?= e(url('assets/js/recovery.js?v=7')) ?>" defer></script>
 <?php render_footer(); ?>

@@ -74,7 +74,7 @@
         group.classList.remove('is-clearing', 'is-error');
         update();
         unlock();
-      }, reduce.matches ? 1100 : 1600);
+      }, 1850);
     } catch {
       error.textContent = 'Unable to connect. Please try again.';
       input.value = '';
