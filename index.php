@@ -46,7 +46,7 @@ render_day_pass();
     </footer>
 
 </section>
-<script src="<?= e(url('assets/js/opening-intro.js?v=4')) ?>"></script>
+<script src="<?= e(url('assets/js/opening-intro.js?v=5')) ?>"></script>
 
 <section class="lp-programme container" id="programme" aria-labelledby="programme-title">
     <header class="lp-sec-head" data-observe>

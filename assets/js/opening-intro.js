@@ -10,6 +10,28 @@
   let active = false;
   let frame;
   let watchdog;
+  let landingOverlay;
+  function fadeFromFilm() {
+    if (reduce.matches || !film.videoWidth || film.readyState < 2) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = film.videoWidth;
+    canvas.height = film.videoHeight;
+    try {
+      canvas.getContext('2d').drawImage(film, 0, 0);
+    } catch {
+      return;
+    }
+    canvas.className = 'intro-crossfade';
+    canvas.setAttribute('aria-hidden', 'true');
+    landingOverlay?.remove();
+    landingOverlay = canvas;
+    document.body.append(canvas);
+    requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.add('is-leaving')));
+    setTimeout(() => {
+      canvas.remove();
+      if (landingOverlay === canvas) landingOverlay = null;
+    }, 1300);
+  }
   const progress = (time, start, end) => {
     const p = Math.min(1, Math.max(0, (time - start) / (end - start)));
     return p * p * (3 - 2 * p);
@@ -30,6 +52,7 @@
     frame = film.requestVideoFrameCallback ? film.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
   }
   function finish() {
+    if (active && film.currentTime > 0) fadeFromFilm();
     active = false;
     if (film.cancelVideoFrameCallback) film.cancelVideoFrameCallback(frame);
     else cancelAnimationFrame(frame);
@@ -49,6 +72,7 @@
   }
   function start() {
     if (active) finish();
+    landingOverlay?.remove();
     document.body.classList.add('intro-pending');
     active = true;
     hero.classList.add('scene-running','motion-requested','is-playing','is-revealed');

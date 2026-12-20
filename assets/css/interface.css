@@ -13,10 +13,10 @@
   body.app-shell, body.public-shell:not(.page-home) { background: var(--ui-bg); }
   .app-shell h1, .app-shell h2, .app-shell h3,
   .public-shell:not(.page-home) main h1, .public-shell:not(.page-home) main h2,
-  .public-shell:not(.page-home) main h3 { font-family: var(--sans); font-weight: 700; line-height: 1.25; letter-spacing: -.035em; }
+  .public-shell:not(.page-home) main h3 { font-family: var(--serif); font-weight: 400; line-height: 1.12; letter-spacing: -.025em; }
   .app-shell h1, .public-shell:not(.page-home) main h1 { font-size: clamp(29px,4vw,46px); }
   .app-shell h2, .public-shell:not(.page-home) main h2 { font-size: clamp(22px,3vw,30px); }
-  .app-shell h3, .public-shell:not(.page-home) main h3 { font-size: 19px; }
+  .app-shell h3, .public-shell:not(.page-home) main h3 { font-size: 24px; }
   .app-shell .eyebrow, .public-shell:not(.page-home) .eyebrow { color: var(--ui-green); font: 700 11px var(--sans); letter-spacing: .09em; }
   .app-shell .site-header, .public-shell:not(.page-home) .site-header { background: #fff; border-bottom: 1px solid var(--ui-border); }
   .public-shell .site-header .main-nav > a:not(.button) { font: 650 13px var(--sans); letter-spacing: 0; text-transform: none; }
@@ -76,7 +76,7 @@
   .history-row:hover { border-color: #9cb9a9; }
   .event-pass { border: 1px solid var(--ui-border); border-radius: 18px; box-shadow: var(--ui-shadow); }
   .event-pass .pass-main h2 { font: 750 clamp(23px,4vw,34px)/1.25 var(--sans); }
-  .event-pass .pass-attendee h3 { font-family: var(--sans); font-weight: 700; }
+  .event-pass .pass-attendee h3 { font-family: var(--serif); font-weight: 400; }
   .pass-tools .button { text-align: center; }
   .empty-state { border: 1px dashed #c5d7cc; background: #fff; border-radius: 16px; padding: 28px; }
   .status { font: 700 10px var(--sans); letter-spacing: .035em; }
@@ -142,7 +142,7 @@
   .password-success { text-align: center; }
   .password-success-icon { display: grid; place-items: center; margin: 0 auto 16px; width: 64px; height: 64px; border-radius: 50%; background: #e0f1e5; color: var(--ui-green); font-size: 32px; }
   .page-home .lp-programme { background: var(--ui-bg); }
-  .page-home .lp-programme .event-card h3 { font-family: var(--sans); }
+  .page-home .lp-programme .event-card h3 { font-family: var(--serif); font-weight: 400; }
   .page-home .lp-programme .lp-search { border-radius: 12px; background: #fff; }
   .page-home .lp-programme .filter-tabs a { font: 650 11px var(--sans); letter-spacing: 0; }
   .page-home .lp-programme .planner-links a { border-radius: 10px; font-family: var(--sans); font-weight: 650; }
@@ -159,4 +159,20 @@
     .profile-actions .button { width: 100%; }
     .profile-section { padding: 18px; }
   }
+}
+
+
+@media screen {
+  .reset-shell .auth-copy h1 { font-size: clamp(44px, 6vw, 76px); }
+  .reset-shell .reset-card { animation: recovery-enter .55s var(--ease) both; }
+  .reset-progress li { font-size: 10px; line-height: 1.4; }
+  .reset-progress li span { width: 28px; height: 28px; font-size: 11px; }
+  .reset-progress li.done span { background: var(--emerald); border-color: var(--emerald); color: white; }
+  .reset-card .otp-verified { margin-bottom: 18px; }
+  .reset-card .otp-inputs { margin-top: 8px; }
+  .reset-card .otp-hint { font-size: 12px; }
+  .reset-assurance li { font-size: 13px; }
+  @keyframes recovery-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 760px) { .reset-shell { grid-template-columns: minmax(0,1fr); gap: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .reset-shell .reset-card { animation: none; } }
 }

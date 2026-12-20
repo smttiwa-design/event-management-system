@@ -27,8 +27,8 @@ function password_reset_mail_ready(): bool
 
 function password_reset_find_user(string $email, string $role): ?array
 {
-    $statement = db()->prepare("SELECT id, name, email, role FROM users WHERE email = ? AND (? = 'any' OR role = ?) LIMIT 1");
-    $statement->execute([$email, $role, $role]);
+    $statement = db()->prepare("SELECT id, name, email, role FROM users WHERE (email = ? OR roll_number = ?) AND (? = 'any' OR role = ?) ORDER BY (email = ?) DESC LIMIT 1");
+    $statement->execute([strtolower($email), normalize_roll_number($email), $role, $role, strtolower($email)]);
     return $statement->fetch() ?: null;
 }
 
@@ -98,7 +98,7 @@ function password_reset_send_code(array $user, string $code, string $role): bool
 }
 
 // Returns true on success or a user-facing error message.
-function password_reset_complete(int $userId, string $role, string $code, string $password): string|true
+function password_reset_verify_code(int $userId, string $role, string $code): int|string
 {
     $pdo = db();
     $account = $pdo->prepare('SELECT id, role FROM users WHERE id = ? LIMIT 1');
@@ -128,6 +128,12 @@ function password_reset_complete(int $userId, string $role, string $code, string
         return 'That code is incorrect. Check the email and try again.';
     }
 
+    return (int)$reset['id'];
+}
+
+function password_reset_finish_verified(int $userId, string $role, int $resetId, string $password): string|true
+{
+    $pdo = db();
     $pdo->beginTransaction();
     try {
         $accountLock = $pdo->prepare('SELECT role FROM users WHERE id = ? FOR UPDATE');
@@ -139,7 +145,7 @@ function password_reset_complete(int $userId, string $role, string $code, string
         }
         // Claim this code atomically before changing the password.
         $claim = $pdo->prepare('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND used_at IS NULL AND attempts < 5 AND expires_at >= ?');
-        $claim->execute([$reset['id'], $userId, date('Y-m-d H:i:s')]);
+        $claim->execute([$resetId, $userId, date('Y-m-d H:i:s')]);
         if ($claim->rowCount() !== 1) {
             $pdo->rollBack();
             return 'That code is invalid or has expired. Request a new one.';
@@ -156,4 +162,22 @@ function password_reset_complete(int $userId, string $role, string $code, string
         }
         throw $exception;
     }
+}
+
+function password_reset_complete(int $userId, string $role, string $code, string $password): string|true
+{
+    $verified = password_reset_verify_code($userId, $role, $code);
+    return is_int($verified) ? password_reset_finish_verified($userId, $role, $verified, $password) : $verified;
+}
+
+function render_reset_progress(int $step): void
+{
+    ?>
+    <ol class="reset-progress" aria-label="Password reset progress">
+        <?php foreach (['Account', 'Code', 'New password'] as $index => $label):
+            $number = $index + 1; ?>
+            <li class="<?= $number === $step ? 'active' : ($number < $step ? 'done' : '') ?>" <?= $number === $step ? 'aria-current="step"' : '' ?>><span><?= $number < $step ? '✓' : $number ?></span><?= e($label) ?></li>
+        <?php endforeach; ?>
+    </ol>
+    <?php
 }
