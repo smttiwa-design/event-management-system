@@ -182,6 +182,9 @@
   }
   .reset-card .otp-inputs.is-clearing { animation: recovery-error-shake .48s ease both; }
   .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-disappear .46s ease calc(650ms + var(--i) * 85ms) both; }
+  .reset-card .otp-inputs.is-verified span { background: var(--emerald); border-color: var(--emerald); color: white; transition: background .3s ease; }
+  .reset-card .recovery-success-stamp { opacity: 1; }
+  .reset-card .recovery-success-stamp span { animation: otp-stamp .65s ease-out both; }
   @keyframes recovery-error-shake {
     0%, 100% { transform: translateX(0); }
     20%, 60% { transform: translateX(-8px); }
@@ -209,6 +212,8 @@
     .reset-card .otp-inputs.is-error span { animation: recovery-error-pulse .7s ease calc(var(--i) * 75ms) both; }
     .reset-card .otp-inputs.is-clearing { animation: none; }
     .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-fade .35s ease calc(300ms + var(--i) * 65ms) both; }
+    .reset-card .recovery-success-stamp span { animation: recovery-stamp-fade .35s ease-out both; }
+    @keyframes recovery-stamp-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes recovery-digit-fade { from { opacity: 1; } to { opacity: 0; } }
   }
 }

@@ -51,11 +51,21 @@
         body,
         credentials: 'same-origin'
       });
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       if (response.redirected) {
-        location.assign(response.url);
+        if (response.ok && page.querySelector('input[name="action"][value="set-password"]')) {
+          group.classList.add('is-verified');
+          const stamp = document.createElement('span');
+          stamp.textContent = 'CODE VERIFIED ✓';
+          submit.replaceChildren(stamp);
+          submit.classList.add('otp-verified', 'recovery-success-stamp');
+          error.textContent = '';
+          setTimeout(() => location.assign(response.url), reduce.matches ? 850 : 1200);
+        } else {
+          location.assign(response.url);
+        }
         return;
       }
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       error.textContent = page.querySelector('#otp-error')?.textContent.trim()
         || 'Unable to verify the code. Please try again.';
       group.classList.add('is-error', 'is-clearing');
