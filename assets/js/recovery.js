@@ -46,7 +46,7 @@
     input.readOnly = true;
     submit.disabled = true;
     try {
-      const response = await fetch(form.action || location.href, {
+      const response = await fetch(form.getAttribute('action') || location.href, {
         method: 'POST',
         body: new URLSearchParams(body),
         headers: { Accept: 'application/json' },
