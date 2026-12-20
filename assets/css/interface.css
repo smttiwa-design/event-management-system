@@ -170,11 +170,26 @@
   .reset-progress li.done span { background: var(--emerald); border-color: var(--emerald); color: white; }
   .reset-card .otp-verified { margin-bottom: 18px; }
   .reset-card .otp-inputs { margin-top: 8px; }
+  .reset-card .otp-inputs.is-enhanced:not(.is-error) span:not(.has-digit) { background: #fffdf8; color: var(--ink); animation: none; }
+  .reset-card .otp-inputs span b { font: inherit; }
+  .reset-card .otp-inputs.is-enhanced:focus-within .active:not(.has-digit)::before { content: ""; height: 22px; border-left: 2px solid var(--gold); position: absolute; }
+  .reset-card .otp-inputs span { position: relative; }
   .reset-card .otp-inputs.is-error span {
     background: #fce4de;
     color: #902c23;
     border-color: #ca6755;
     animation: recovery-error-domino .82s cubic-bezier(.4,0,.3,1) calc(320ms + var(--i) * 95ms) both;
+  }
+  .reset-card .otp-inputs.is-clearing { animation: recovery-error-shake .48s ease both; }
+  .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-disappear .46s ease calc(650ms + var(--i) * 85ms) both; }
+  @keyframes recovery-error-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  @keyframes recovery-digit-disappear {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(.35) translateY(-12px); }
   }
   @keyframes recovery-error-domino {
     0%, 100% { transform: none; }
@@ -192,5 +207,8 @@
   @media (prefers-reduced-motion: reduce) {
     .reset-shell .reset-card { animation: none; }
     .reset-card .otp-inputs.is-error span { animation: recovery-error-pulse .7s ease calc(var(--i) * 75ms) both; }
+    .reset-card .otp-inputs.is-clearing { animation: none; }
+    .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-fade .35s ease calc(300ms + var(--i) * 65ms) both; }
+    @keyframes recovery-digit-fade { from { opacity: 1; } to { opacity: 0; } }
   }
 }
