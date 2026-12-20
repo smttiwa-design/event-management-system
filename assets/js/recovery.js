@@ -6,6 +6,22 @@
   const submit = form.querySelector('button[type="submit"]');
   const error = document.querySelector('#otp-error');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const expiry = document.querySelector('[data-otp-timer]');
+  const resend = document.querySelector('[data-resend-seconds]');
+  if (expiry && resend) {
+    const now = Date.now();
+    const expiresAt = now + Number(expiry.dataset.seconds) * 1000;
+    const resendAt = now + Number(resend.dataset.resendSeconds) * 1000;
+    function updateTimers() {
+      const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      const cooldown = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      expiry.textContent = String(Math.floor(remaining / 60)) + ':' + String(remaining % 60).padStart(2, '0');
+      resend.disabled = cooldown > 0;
+      resend.textContent = cooldown ? 'Resend code in ' + cooldown + 's' : 'Send code again';
+    }
+    updateTimers();
+    setInterval(updateTimers, 1000);
+  }
   const cells = Array.from({length: 6}, (_, index) => {
     const cell = document.createElement('span');
     cell.setAttribute('aria-hidden', 'true');

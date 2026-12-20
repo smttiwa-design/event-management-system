@@ -13,6 +13,9 @@ $prefill = is_array($state) && ($state['role'] ?? '') === $role ? (string)($stat
 if ($prefill === '' && logged_in()) {
     $prefill = user()['email'];
 }
+if (isset($_GET['restart'])) {
+    $prefill = '';
+}
 
 if (is_post()) {
     verify_csrf();
@@ -45,9 +48,9 @@ render_header($pageTitle);
 ?>
 <section class="auth-shell container reset-shell">
     <div class="auth-copy">
-        <span class="eyebrow">Password recovery</span>
+        <span class="eyebrow">Account recovery</span>
         <h1><?= $role === 'admin' ? 'Restore admin access.' : 'Forgot your password?' ?></h1>
-        <p>Verify your account with a one-time code and choose a new password in a few moments.</p>
+        <p>No problem. Verify your account with a one-time code and choose a new password in a few moments.</p>
         <div class="mini-orbit"><i></i><b><?= $role === 'admin' ? 'A' : 'U' ?></b></div>
         <ul class="reset-assurance"><li>Codes expire after 15 minutes</li><li>Your password is never included in email</li><li>One code works for one reset</li></ul>
     </div>

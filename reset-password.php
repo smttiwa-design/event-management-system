@@ -16,11 +16,30 @@ $userId = (int)$state['user_id'];
 $verifiedId = (int)($state['verified_id'] ?? 0);
 $error = '';
 $resetPath = 'reset-password.php' . ($role === 'any' ? '' : '?role=' . $role);
+$restartPath = password_reset_request_path($role) . ($role === 'any' ? '?' : '&') . 'restart=1';
+$requestedAt = (int)($state['requested_at'] ?? time());
+$resendIn = max(0, $requestedAt + 60 - time());
+$expiresIn = max(0, $requestedAt + 900 - time());
 $jsonRequest = is_post() && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
 if (is_post()) {
     verify_csrf();
-    if (!$verifiedId && post_text('action') === 'verify') {
+    if (!$verifiedId && post_text('action') === 'resend') {
+        $identifier = (string)($state['identifier'] ?? $state['email'] ?? '');
+        if ($resendIn > 0) {
+            flash('error', 'Please wait before requesting another code.');
+        } elseif (!action_throttle('password-reset-request', 10, 3600)) {
+            flash('error', 'Too many reset requests. Please try again later.');
+        } elseif (!$identifier || !password_reset_mail_ready()) {
+            flash('error', 'Email delivery is temporarily unavailable. Please try again later.');
+        } else {
+            $result = password_reset_request($identifier, $role);
+            $_SESSION['password_reset']['user_id'] = $result['user_id'];
+            $_SESSION['password_reset']['requested_at'] = time();
+            flash('success', 'If that account is registered, a code is on its way. It expires in 15 minutes.');
+        }
+        redirect($resetPath);
+    } elseif (!$verifiedId && post_text('action') === 'verify') {
         $code = post_text('code');
         if (!preg_match('/\A[0-9]{6}\z/', $code)) {
             $error = 'Enter the 6-digit code from the email.';
@@ -74,9 +93,9 @@ render_header('Reset password');
 <section class="auth-shell container reset-shell">
     <div class="auth-copy">
         <span class="eyebrow">Account recovery</span>
-        <h1><?= $verifiedId ? 'Make a fresh start.' : 'Check your inbox.' ?></h1>
-        <p><?= $verifiedId ? 'Your one-time code is verified. Choose a new password for your account.' : 'If your account is registered, a six-digit code was sent to your registered email address.' ?></p>
-        <div class="mini-orbit"><i></i><b><?= $verifiedId ? '✓' : '6' ?></b></div>
+        <h1><?= $role === 'admin' ? 'Restore admin access.' : 'Forgot your password?' ?></h1>
+        <p>No problem. Verify your account with a one-time code and choose a new password in a few moments.</p>
+        <div class="mini-orbit"><i></i><b><?= $role === 'admin' ? 'A' : 'U' ?></b></div>
         <ul class="reset-assurance"><li>Codes expire after 15 minutes</li><li>Your password is never included in email</li><li>One code works for one reset</li></ul>
     </div>
     <form class="form-card reset-card otp-form" method="post" novalidate>
@@ -85,15 +104,18 @@ render_header('Reset password');
         <input type="hidden" name="action" value="<?= $verifiedId ? 'set-password' : 'verify' ?>">
         <?php render_reset_progress($verifiedId ? 3 : 2); ?>
         <?php if (!$verifiedId): ?>
-            <div class="form-heading"><h2>Enter your code</h2><p>Check your email, including the spam folder.</p></div>
-            <div class="otp-recipient">Registered email</div>
-            <label for="recovery-code">6-digit verification code</label>
+            <div class="form-heading"><h2>Enter your code</h2><p>If the account matches, check your registered inbox for a six-digit code. If nothing arrives, check the spelling or try your roll number.</p></div>
+            <div class="otp-recipient" aria-label="Registered email address is hidden">••••@••••.•••</div>
             <div class="otp-inputs<?= $error ? ' is-error' : '' ?>" data-recovery-otp>
-                <input id="recovery-code" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-describedby="otp-error">
+                <input id="recovery-code" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-label="Six-digit email code" aria-describedby="otp-error">
             </div>
             <p id="otp-error" class="field-error" role="alert"><?= e($error) ?></p>
-            <p class="otp-hint">Your code is valid for 15 minutes.</p>
+            <p class="otp-hint">The code expires in <strong data-otp-timer data-seconds="<?= $expiresIn ?>"><?= gmdate('i:s', $expiresIn) ?></strong>. Check your spam folder if it hasn't arrived.</p>
             <button class="button button-full" type="submit">Verify code</button>
+            <div class="otp-actions">
+                <button class="link-button" type="submit" form="otp-resend" data-resend-seconds="<?= $resendIn ?>" <?= $resendIn ? 'disabled' : '' ?>><?= $resendIn ? 'Resend code in ' . $resendIn . 's' : 'Send code again' ?></button>
+                <a href="<?= e(url($restartPath)) ?>">Use a different account</a>
+            </div>
         <?php else: ?>
             <div class="form-heading"><h2>Choose a new password</h2><p>Use at least 8 characters.</p></div>
             <div class="button otp-verified" role="status"><span>CODE VERIFIED</span></div>
@@ -101,10 +123,16 @@ render_header('Reset password');
             <label>New password<div class="password-field"><input id="reset-password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required><button type="button" data-toggle-password="reset-password">Show</button></div></label>
             <label>Confirm new password<div class="password-field"><input id="reset-password-confirm" type="password" name="password_confirm" autocomplete="new-password" minlength="8" maxlength="72" required><button type="button" data-toggle-password="reset-password-confirm">Show</button></div></label>
             <button class="button button-full" type="submit">Update password</button>
+            <a class="form-alt-link" href="<?= e(url($restartPath)) ?>">Use a different account</a>
         <?php endif; ?>
-        <a class="form-alt-link" href="<?= e(url(password_reset_request_path($role))) ?>">Send a new code</a>
-        <a class="form-alt-link" href="<?= e(url(logged_in() ? 'profile.php' : password_reset_login_path($role))) ?>">Back to <?= logged_in() ? 'profile' : 'login' ?></a>
     </form>
+    <?php if (!$verifiedId): ?>
+        <form id="otp-resend" method="post" hidden>
+            <?= csrf_field() ?>
+            <input type="hidden" name="role" value="<?= e($role) ?>">
+            <input type="hidden" name="action" value="resend">
+        </form>
+    <?php endif; ?>
 </section>
-<script src="<?= e(url('assets/js/recovery.js?v=7')) ?>" defer></script>
+<script src="<?= e(url('assets/js/recovery.js?v=8')) ?>" defer></script>
 <?php render_footer(); ?>
