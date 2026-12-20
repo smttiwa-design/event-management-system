@@ -33,7 +33,7 @@ $pageTitle = 'Sign in';
 render_header($pageTitle);
 ?>
 <section class="auth-shell auth-shell-compact container">
-    <div class="auth-copy"><span class="eyebrow">Welcome back</span><h1>Good events are waiting.</h1><p>Sign in with your email or account ID to access your event workspace.</p><div class="mini-orbit"><i></i><b>U</b></div></div>
+    <div class="auth-copy"><span class="eyebrow">Welcome back</span><h1>Good events are waiting.</h1><p>Sign in with your roll number or email and your password to register for events and manage your interests.</p><div class="mini-orbit"><i></i><b>U</b></div></div>
     <form class="form-card" method="post" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="next" value="<?= e($next) ?>">
