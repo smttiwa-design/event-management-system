@@ -16,6 +16,7 @@ $userId = (int)$state['user_id'];
 $verifiedId = (int)($state['verified_id'] ?? 0);
 $error = '';
 $resetPath = 'reset-password.php' . ($role === 'any' ? '' : '?role=' . $role);
+$jsonRequest = is_post() && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
 if (is_post()) {
     verify_csrf();
@@ -31,6 +32,11 @@ if (is_post()) {
             if (is_int($result)) {
                 $_SESSION['password_reset']['verified_id'] = $result;
                 session_regenerate_id(true);
+                if ($jsonRequest) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(['verified' => true, 'next' => url($resetPath)]);
+                    exit;
+                }
                 redirect($resetPath);
             }
             $error = $userId ? $result : 'That code is invalid or has expired. Request a new one.';
@@ -56,6 +62,12 @@ if (is_post()) {
             redirect(password_reset_request_path($role));
         }
     }
+}
+if ($jsonRequest) {
+    header('Content-Type: application/json; charset=utf-8');
+    if (http_response_code() < 400) http_response_code(422);
+    echo json_encode(['verified' => false, 'error' => $error ?: 'Refresh the page and try again.']);
+    exit;
 }
 render_header('Reset password');
 ?>
@@ -94,5 +106,5 @@ render_header('Reset password');
         <a class="form-alt-link" href="<?= e(url(logged_in() ? 'profile.php' : password_reset_login_path($role))) ?>">Back to <?= logged_in() ? 'profile' : 'login' ?></a>
     </form>
 </section>
-<script src="<?= e(url('assets/js/recovery.js?v=4')) ?>" defer></script>
+<script src="<?= e(url('assets/js/recovery.js?v=5')) ?>" defer></script>
 <?php render_footer(); ?>

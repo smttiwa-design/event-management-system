@@ -209,10 +209,10 @@
   @media (max-width: 760px) { .reset-shell { grid-template-columns: minmax(0,1fr); gap: 24px; } }
   @media (prefers-reduced-motion: reduce) {
     .reset-shell .reset-card { animation: none; }
-    .reset-card .otp-inputs.is-error span { animation: recovery-error-pulse .7s ease calc(var(--i) * 75ms) both; }
+    .reset-card .otp-inputs.is-error span { animation: recovery-error-pulse .7s ease calc(var(--i) * 75ms) both !important; }
     .reset-card .otp-inputs.is-clearing { animation: none; }
-    .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-fade .35s ease calc(300ms + var(--i) * 65ms) both; }
-    .reset-card .recovery-success-stamp span { animation: recovery-stamp-fade .35s ease-out both; }
+    .reset-card .otp-inputs.is-clearing span b { animation: recovery-digit-fade .35s ease calc(300ms + var(--i) * 65ms) both !important; }
+    .reset-card .recovery-success-stamp span { animation: recovery-stamp-fade .35s ease-out both !important; }
     @keyframes recovery-stamp-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes recovery-digit-fade { from { opacity: 1; } to { opacity: 0; } }
   }

@@ -48,26 +48,26 @@
     try {
       const response = await fetch(form.action || location.href, {
         method: 'POST',
-        body,
+        body: new URLSearchParams(body),
+        headers: { Accept: 'application/json' },
         credentials: 'same-origin'
       });
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       if (response.redirected) {
-        if (response.ok && page.querySelector('input[name="action"][value="set-password"]')) {
-          group.classList.add('is-verified');
-          const stamp = document.createElement('span');
-          stamp.textContent = 'CODE VERIFIED ✓';
-          submit.replaceChildren(stamp);
-          submit.classList.add('otp-verified', 'recovery-success-stamp');
-          error.textContent = '';
-          setTimeout(() => location.assign(response.url), reduce.matches ? 850 : 1200);
-        } else {
-          location.assign(response.url);
-        }
+        location.assign(response.url);
         return;
       }
-      error.textContent = page.querySelector('#otp-error')?.textContent.trim()
-        || 'Unable to verify the code. Please try again.';
+      const result = await response.json();
+      if (response.ok && result.verified && result.next) {
+        group.classList.add('is-verified');
+        const stamp = document.createElement('span');
+        stamp.textContent = 'CODE VERIFIED ✓';
+        submit.replaceChildren(stamp);
+        submit.classList.add('otp-verified', 'recovery-success-stamp');
+        submit.setAttribute('aria-label', 'Code verified');
+        setTimeout(() => location.assign(result.next), reduce.matches ? 850 : 1200);
+        return;
+      }
+      error.textContent = result.error || 'Unable to verify the code. Please try again.';
       group.classList.add('is-error', 'is-clearing');
       setTimeout(() => {
         input.value = '';
