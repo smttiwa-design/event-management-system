@@ -51,7 +51,7 @@ $navItems = $isAdmin ? [
 <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=8-theme')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/theme.css?v=24-smooth-intro')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/programme.css?v=4-qr-slow')) ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/interface.css?v=5-original-fonts')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/interface.css?v=6-otp-error-motion')) ?>">
 <script defer src="<?= e(url('assets/js/programme.js?v=3-qr-slow')) ?>"></script>
 <noscript><style>.page-home.intro-pending{overflow:auto!important}.page-home.intro-pending .site-header,.page-home.intro-pending .sidebar,.page-home.intro-pending .site-footer,.page-home.intro-pending #main-content>:not(.fan-scene),.page-home.intro-pending .fan-scene .lp-hero-inner,.page-home.intro-pending .fan-scene .lp-strip{visibility:visible!important}.page-home.intro-pending .fan-scene{position:relative!important;inset:auto!important;z-index:auto!important}.fan-scene .peacock-backdrop{visibility:visible!important}.lp-hero .rv,[data-observe],.reveal{opacity:1!important;transform:none!important;filter:none!important}.giant-word{display:none!important}.lp-hero-media video{display:none!important}</style></noscript>
 </head>

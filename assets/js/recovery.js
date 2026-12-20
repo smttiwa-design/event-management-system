@@ -13,11 +13,17 @@
   function update() {
     input.value = input.value.replace(/[^0-9]/g, '').slice(0, 6);
     cells.forEach((cell, index) => {
-      const digit = input.value[index] || '';
+      const digit = input.value[index] || (group.classList.contains('is-error') ? '•' : '');
       if (cell.textContent !== digit) cell.textContent = digit;
       cell.classList.toggle('active', index === Math.min(input.value.length, 5));
     });
   }
+  input.addEventListener('focus', () => {
+    if (group.classList.contains('is-error')) {
+      group.classList.remove('is-error');
+      update();
+    }
+  });
   input.addEventListener('input', () => {
     group.classList.remove('is-error');
     update();
