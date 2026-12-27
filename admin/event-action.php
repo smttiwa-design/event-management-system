@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login('admin');
+require_permission('events');
 if (!is_post()) redirect('admin/events.php');
 verify_csrf();
 
@@ -28,6 +28,7 @@ if ($action === 'status') {
 }
 
 if ($action === 'delete') {
+    require_permission('delete-events');
     $imagePath = null;
     try {
         $imageStatement = db()->prepare('SELECT image_path FROM events WHERE id = ?');

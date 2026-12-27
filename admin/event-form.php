@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login('admin');
+require_permission('events');
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $editing = (bool)$id;

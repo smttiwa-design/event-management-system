@@ -7,7 +7,7 @@ $errors = [];
 if (is_post()) {
     verify_csrf();
     $errors = account_errors($account);
-    if (!in_array($role, ['user', 'admin'], true)) $errors['role'] = 'Choose a valid role.';
+    if (!in_array($role, array_keys(ACCOUNT_ROLES), true)) $errors['role'] = 'Choose a valid role.';
     $password = post_text('password');
     if (!valid_account_password($password)) $errors['password'] = 'Use a password of at least 8 characters, up to 72 bytes.';
     if ($password !== post_text('confirm_password')) $errors['confirm_password'] = 'Passwords do not match.';
@@ -25,11 +25,11 @@ if (is_post()) {
 $pageTitle = 'Create account';
 render_header($pageTitle);
 ?>
-<section class="page-head container"><a class="back-link" href="<?= e(url('admin/users.php')) ?>">← User management</a><span class="eyebrow">Admin / Accounts</span><h1>Create an account.</h1><p>Add a user or another administrator with their own roll number and college details.</p></section>
+<section class="page-head container"><a class="back-link" href="<?= e(url('admin/users.php')) ?>">← User management</a><span class="eyebrow">Admin / Accounts</span><h1>Create an account.</h1><p>Add an attendee, staff member or administrator.</p></section>
 <section class="container narrow section-tight">
     <form class="form-card" method="post" novalidate>
         <?= csrf_field() ?>
-        <label>Account role<select name="role"><option value="user" <?= $role === 'user' ? 'selected' : '' ?>>User</option><option value="admin" <?= $role === 'admin' ? 'selected' : '' ?>>Admin</option></select><small class="field-error"><?= e($errors['role'] ?? '') ?></small></label>
+        <label>Account role<select name="role"><?php foreach (ACCOUNT_ROLES as $key => $label): ?><option value="<?= e($key) ?>" <?= $role === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select><small class="field-error"><?= e($errors['role'] ?? '') ?></small></label>
         <?php render_account_fields($account, $errors, $showPhone ?? false); ?>
         <div class="form-row"><label>Password<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required><small class="field-error"><?= e($errors['password'] ?? '') ?></small></label><label>Confirm password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="72" required><small class="field-error"><?= e($errors['confirm_password'] ?? '') ?></small></label></div>
         <div class="form-actions"><a class="button button-ghost" href="<?= e(url('admin/users.php')) ?>">Cancel</a><button class="button" type="submit">Create account</button></div>

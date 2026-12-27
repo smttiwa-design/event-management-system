@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login('admin');
+require_permission('reports');
 $eventId = filter_input(INPUT_GET, 'event_id', FILTER_VALIDATE_INT) ?: 0;
 $events = report_events($eventId);
 if (($_GET['export'] ?? '') === 'csv') {

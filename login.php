@@ -22,7 +22,7 @@ if (is_post()) {
             connect_pending_google_account($account);
             authenticate_session($account);
             flash('success', 'Welcome back, ' . $account['name'] . '.');
-            redirect($account['role'] === 'admin' ? 'admin/dashboard.php' : ($next ?: 'user-dashboard.php'));
+            redirect(role_can($account['role'], 'overview') ? 'admin/dashboard.php' : ($next ?: 'user-dashboard.php'));
         }
         login_throttle_record_failure($identifier, 'any');
         $error = 'Email, student ID, or password is incorrect.';

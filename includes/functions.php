@@ -368,6 +368,39 @@ function refresh_password_session(int $userId, string $hash): void
     }
 }
 
+const ACCOUNT_ROLES = [
+    'user' => 'User',
+    'co-head' => 'Co-head',
+    'head' => 'Head',
+    'convener' => 'Convener',
+    'admin' => 'Admin',
+];
+
+function role_can(string $role, string $permission): bool
+{
+    $permissions = [
+        'co-head' => ['overview', 'check-in', 'registrations'],
+        'head' => ['overview', 'events', 'check-in', 'registrations', 'feedback'],
+        'convener' => ['overview', 'events', 'check-in', 'registrations', 'feedback', 'reports'],
+    ];
+    return $role === 'admin' || in_array($permission, $permissions[$role] ?? [], true);
+}
+
+function can_manage(string $permission): bool
+{
+    return logged_in() && role_can(user()['role'], $permission);
+}
+
+function require_permission(string $permission): void
+{
+    header('X-Robots-Tag: noindex, nofollow');
+    require_login();
+    if (!can_manage($permission)) {
+        http_response_code(403);
+        exit('Access denied.');
+    }
+}
+
 function require_login(?string $role = null): void
 {
     header('Cache-Control: private, no-store');

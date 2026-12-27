@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login('admin');
+require_permission('check-in');
 header('Cache-Control: private, no-store');
 $eventId = (int)(is_post() ? post_text('event_id') : ($_GET['event_id'] ?? 0));
 $code = post_text('code');
@@ -29,7 +29,7 @@ render_header($pageTitle);
     <?php if ($error): ?><div class="result-icon result-error">×</div><h2>Entry not allowed</h2><p><?= e($error) ?></p>
     <?php elseif ($result): ?>
         <div class="result-icon"><?= $result['result'] === 'already' ? '↻' : '✓' ?></div><h2><?= e(['ready'=>'Pass verified','early'=>'Valid for a later event','already'=>'Already checked in','admitted'=>'Welcome in!'][$result['result']]) ?></h2>
-        <?= render_account_avatar((int)$result['user_id'], $result['attendee_name'] ?: $result['name'], profile_photo_meta((int)$result['user_id'])['version'] ?? null, 'avatar checkin-avatar') ?>
+        <?= render_account_avatar((int)$result['user_id'], $result['attendee_name'] ?: $result['name'], can_manage('users') ? (profile_photo_meta((int)$result['user_id'])['version'] ?? null) : null, 'avatar checkin-avatar') ?>
         <h3><?= e($result['attendee_name'] ?: $result['name']) ?></h3><p>UID: <?= e(account_uid((int)$result['user_id'])) ?></p>
         <?php if ($result['checked_in_at']): ?><p>Entry recorded <?= date('d M Y · g:i A', strtotime($result['checked_in_at'])) ?></p><?php endif; ?>
         <?php if ($result['result'] === 'ready'): ?><p>Confirm the attendee before admitting.</p><form method="post"><?= csrf_field() ?><input type="hidden" name="event_id" value="<?= $eventId ?>"><input type="hidden" name="code" value="<?= e($code) ?>"><button class="button" name="action" value="admit">Confirm entry</button></form><?php endif; ?>

@@ -58,7 +58,7 @@ try {
     $stmt->execute([$info['sub']]);
     if ($account = $stmt->fetch()) {
         authenticate_session($account);
-        redirect($account['role'] === 'admin' ? 'admin/dashboard.php' : ($attempt['next'] ?: 'user-dashboard.php'));
+        redirect(role_can($account['role'], 'overview') ? 'admin/dashboard.php' : ($attempt['next'] ?: 'user-dashboard.php'));
     }
     $exists = db()->prepare('SELECT role FROM users WHERE email=? LIMIT 1');
     $exists->execute([$info['email']]);

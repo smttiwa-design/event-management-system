@@ -28,13 +28,14 @@ function render_header(?string $pageTitle = null): void
 <?php
 $pageTitle = $pageTitle ?? 'Event Management System';
 $current = basename($_SERVER['PHP_SELF']);
-$isAdmin = logged_in() && user()['role'] === 'admin';
+$isAdmin = can_manage('overview');
 $watchForFeedback = logged_in() && !$isAdmin && in_array($current, ['user-dashboard.php','my-events.php','event-detail.php'], true);
 $headerPhotoUrl = logged_in() ? profile_photo_url(profile_photo_meta((int)user()['id']), (int)user()['id']) : null;
 $navItems = $isAdmin ? [
- ['admin/dashboard.php','Overview','◫'],['admin/events.php','Events','▦'],['admin/check-in.php','Check-in','⌁'],
- ['admin/registrations.php','Registrations','▤'],['admin/users.php','Users','♧'],['admin/feedback.php','Feedback','☆'],['admin/reports.php','Reports','▥']
+ ['admin/dashboard.php','Overview','◫','overview'],['admin/events.php','Events','▦','events'],['admin/check-in.php','Check-in','⌁','check-in'],
+ ['admin/registrations.php','Registrations','▤','registrations'],['admin/users.php','Users','♧','users'],['admin/feedback.php','Feedback','☆','feedback'],['admin/reports.php','Reports','▥','reports']
 ] : [['user-dashboard.php','Dashboard','◫'],['events.php','Explore events','▦'],['booking-history.php','Booking History','▤'],['my-events.php','My events','♡'],['campus.php','Campus planner','▦'],['interests.php','My interests','♡'],['feedback.php','Feedback','☆']];
+if ($isAdmin) $navItems = array_filter($navItems, fn($item) => can_manage($item[3]));
 ?>
 <!doctype html>
 <html lang="en">
@@ -50,9 +51,9 @@ $navItems = $isAdmin ? [
 <link href="<?= e(url('assets/fonts/fonts.css')) ?>" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=8-theme')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/theme.css?v=24-smooth-intro')) ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/programme.css?v=4-qr-slow')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/programme.css?v=5-sakura-qr')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/interface.css?v=12-recovery-theme')) ?>">
-<script defer src="<?= e(url('assets/js/programme.js?v=3-qr-slow')) ?>"></script>
+<script defer src="<?= e(url('assets/js/programme.js?v=4')) ?>"></script>
 <noscript><style>.page-home.intro-pending{overflow:auto!important}.page-home.intro-pending .site-header,.page-home.intro-pending .sidebar,.page-home.intro-pending .site-footer,.page-home.intro-pending #main-content>:not(.fan-scene),.page-home.intro-pending .fan-scene .lp-hero-inner,.page-home.intro-pending .fan-scene .lp-strip{visibility:visible!important}.page-home.intro-pending .fan-scene{position:relative!important;inset:auto!important;z-index:auto!important}.fan-scene .peacock-backdrop{visibility:visible!important}.lp-hero .rv,[data-observe],.reveal{opacity:1!important;transform:none!important;filter:none!important}.giant-word{display:none!important}.lp-hero-media video{display:none!important}</style></noscript>
 </head>
 <body class="<?= logged_in() ? 'app-shell' : 'public-shell' ?><?= $current === 'index.php' ? ' page-home intro-pending' : '' ?>"<?= $watchForFeedback ? ' data-feedback-check-url="'.e(url('feedback-status.php')).'"' : '' ?>>

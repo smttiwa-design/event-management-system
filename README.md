@@ -31,3 +31,12 @@ For an existing installation from this project, select its database in phpMyAdmi
 
 Campus venues are presented as a schematic, not a surveyed map. Administrators can add verified nearby landmarks in the event editor. Card-to-cover animation uses cross-document view transitions in browsers that support them.
 
+
+### Staff roles on an existing database
+
+Import `database/upgrade-roles.sql` once before assigning staff roles. Admin can assign them under Users.
+
+- **Convener** manages events, registrations, check-in, feedback, and reports.
+- **Head** manages events, registrations, check-in, and feedback.
+- **Co-head** views registrations and checks in attendees.
+- **Admin** manages users and role assignments and can delete events.

@@ -7,7 +7,7 @@ declare(strict_types=1);
 function password_reset_role(): string
 {
     $role = $_POST['role'] ?? $_GET['role'] ?? 'any';
-    return is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : 'any';
+    return is_string($role) && isset(ACCOUNT_ROLES[$role]) ? $role : 'any';
 }
 
 function password_reset_login_path(string $role): string

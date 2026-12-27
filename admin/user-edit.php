@@ -15,7 +15,7 @@ if (is_post()) {
     $account = array_merge($account, account_input());
     $account['role'] = post_text('role');
     $errors = account_errors($account, (int)$id);
-    if (!in_array($account['role'], ['admin', 'user'], true)) $errors['role'] = 'Choose a valid role.';
+    if (!in_array($account['role'], array_keys(ACCOUNT_ROLES), true)) $errors['role'] = 'Choose a valid role.';
     if ((int)$id === (int)user()['id'] && $account['role'] !== 'admin') $errors['role'] = 'You cannot remove your own admin access.';
     if (!$errors) {
         try {
@@ -47,7 +47,7 @@ render_header($pageTitle);
             </div>
         </div>
         <?php $showPhone = true; render_account_fields($account, $errors, $showPhone ?? false); ?>
-        <label>Role<select name="role"><option value="user" <?= $account['role'] === 'user' ? 'selected' : '' ?>>User</option><option value="admin" <?= $account['role'] === 'admin' ? 'selected' : '' ?>>Admin</option></select><small class="field-error"><?= e($errors['role'] ?? '') ?></small></label>
+        <label>Role<select name="role"><?php foreach (ACCOUNT_ROLES as $key => $label): ?><option value="<?= e($key) ?>" <?= $account['role'] === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select><small class="field-error"><?= e($errors['role'] ?? '') ?></small></label>
         <div class="form-actions"><a class="button button-ghost" href="<?= e(url('admin/users.php')) ?>">Cancel</a><button class="button" type="submit">Save changes</button></div>
     </form>
 </section>
