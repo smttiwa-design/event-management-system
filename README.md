@@ -1,42 +1,56 @@
-# Event Management System for XAMPP
+# Event Management System
 
-A campus event platform built with PHP and MySQL. Students can browse the calendar and venue map, reserve seats, and retrieve current, past and cancelled tickets from Booking History. Organizers manage events, verify QR passes at entry, collect feedback and export reports. The homepage intro, fonts, theme, event artwork and QR libraries are bundled locally.
+A PHP and MySQL campus event platform for attendees and event teams. It combines event discovery, seat reservations, personal QR passes, entry check-in, booking history, feedback, and role-based administration in one project.
 
-## Render deployment
+> **Project status:** This repository contains the source code, not a running website. The previous Render web service is suspended and auto-deploy is off. The TiDB public endpoint is disabled, the Brevo OTP API key is deactivated, and the former Google OAuth client has been removed. Publishing this repository does not reactivate any of them.
 
-The included Dockerfile and render.yaml run this PHP application on a free Render web service. Create a MySQL-compatible online database first. The database must allow connections from Render. TiDB Cloud Starter in MySQL compatibility mode is one free-tier option.
+## What it includes
 
-Import `database/database.sql` into the database using its SQL console. Omit its first two statements (`CREATE DATABASE` and `USE`), because the hosted database already exists. Set the Render Blueprint's `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` prompts to the values supplied by that database. Set `DB_PORT` to its connection port if different from 3306. If the provider requires a CA certificate, add its PEM file to the project and set `DB_SSL_CA` to its relative path in Render's Environment settings.
+| Area | Features |
+| --- | --- |
+| Attendee experience | Event listings and details, campus calendar, schematic venue map, interests, registration and cancellation, current/past/cancelled booking history, personal QR pass, profile and photo controls, and feedback. |
+| Event operations | Event editor, registration management, QR check-in, feedback review, and reports for permitted roles. |
+| Accounts | Shared sign-in for students and staff, role-based destination and server-side access checks, optional Google sign-in, password change, and email OTP password recovery when a mail provider is configured. |
+| Presentation | Peacock-themed intro, event card motion, card-to-cover transition where supported, ticket flip and Sakura-style QR reveal, and responsive dashboard and profile layouts. Reduced-motion preferences are respected. |
 
-In Render, choose New > Blueprint, connect this GitHub repository, and apply `render.yaml`. The first deployment provides an `onrender.com` address. Set `APP_URL` in Render's Environment settings to that complete HTTPS address. Provision the locked initial administrator by running `php bin/provision-admin.php you@example.com` in a private terminal with the production database environment configured. Save the generated password privately. SMTP and Google sign-in need their own service credentials and callbacks.
+### Roles and permissions
 
-The free Render web service sleeps when idle, so the first request after a pause can take longer. Database-backed sessions and uploaded images remain available across restarts.
+| Role | Access |
+| --- | --- |
+| Student | Their own profile, registrations, booking history, passes, and feedback. |
+| Co-head | Staff overview, registrations, and QR check-in. |
+| Head | Co-head access plus events and feedback. |
+| Convener | Head access plus reports. |
+| Admin | Staff features plus user/role management and event deletion. |
 
-## When you are ready to set it up
+Permissions are checked in PHP routes. A role name in the interface alone does not grant access. Staff permissions currently apply across events; this project does not implement event-by-event staff assignment.
 
-1. Extract the project into a new directory inside XAMPP's htdocs. If an event-management folder already exists, use event-management-local to keep both copies.
-2. Start Apache and MySQL in XAMPP.
-3. Import database/database.sql in phpMyAdmin for a fresh database. It creates event_management_local and seeds five programme entries. Existing installations with the same database name should use a separate database name in both the SQL and the app configuration.
-4. Open localhost followed by the directory name, for example http://localhost/event-management-local/.
+## What it does not include
 
-The initial administrator is locked. Run `C:\xampp\php\php.exe bin\provision-admin.php you@example.com` from the project directory, then save the generated password privately. The administrator ID is ADMIN001. Attendees can create accounts from Get access.
+- No hosted website, bundled production database, real attendee records, or working production credentials.
+- No turnkey Google sign-in or OTP email delivery. Each installation needs its own OAuth client and verified email sender/API credentials.
+- The campus venue map is a programme diagram, not a surveyed or GPS navigation map.
+- Cross-page cover transitions depend on browser support. Motion can be reduced by the visitor's accessibility settings.
+- The repository does not include a guarantee that a deployment is secure without configuring HTTPS, environment variables, database access, email delivery, backups, and operational monitoring for that installation.
 
-Default database settings use 127.0.0.1, port 3306, user root and an empty password. To use other credentials, copy .env.example to .env and edit the DB settings.
+## Local setup with XAMPP
 
-Email delivery uses SMTP for XAMPP or Brevo's HTTPS transactional API on Render. Configure a verified sender and set `MAIL_ENABLED=1`, `MAIL_FROM`, `MAIL_TRANSPORT=brevo` and `BREVO_API_KEY` in Render's environment, or configure the SMTP settings locally. Keep provider credentials out of Git. Optional Google sign-in requires a Google OAuth web client, a client secret and the exact localhost callback for your chosen directory. Set these in .env and register the same callback in Google Cloud. On first use, sign in with the local account password to connect the verified Google identity.
+1. Put the project in a new folder under XAMPP `htdocs`; do not overwrite an existing installation.
+2. Start Apache and MySQL. Import [`database/database.sql`](database/database.sql) into a **new** database with phpMyAdmin. It creates `event_management_local` and sample programme entries. Never import it over a database containing real data.
+3. Copy `.env.example` to `.env` and set your local database values. `.env` is ignored by Git. Keep credentials outside the repository.
+4. Open `http://localhost/<your-folder>/` in your browser. Create an attendee account through Sign up.
+5. The initial administrator is locked. Run `php bin/provision-admin.php you@example.com` in a private terminal using your configured database, and store the generated password securely. Do not use the example administrator password visible in old Git history or reuse it in another installation.
 
-## Booking history and campus planner
+For an existing installation, back up its database first. [`database/booking-history.sql`](database/booking-history.sql) adds booking history and [`database/upgrade-roles.sql`](database/upgrade-roles.sql) adds staff roles. Review each migration against the schema you already have before importing. Booking records overwritten before the history upgrade cannot be recovered from the registrations table.
 
-For an existing installation from this project, select its database in phpMyAdmin and import database/booking-history.sql once. New installations use database/database.sql. The upgrade preserves registrations and imports existing confirmed and cancelled records. Bookings previously overwritten before the upgrade cannot be recovered from the current registrations table.
+## Optional integrations and deployment
 
-Campus venues are presented as a schematic, not a surveyed map. Administrators can add verified nearby landmarks in the event editor. Card-to-cover animation uses cross-document view transitions in browsers that support them.
+- **Email recovery:** Password reset uses a short-lived, single-use OTP. Supply a verified sender and configure either local SMTP or a supported HTTPS transactional mail API. See `.env.example` for variable names. Without this, email delivery is unavailable.
+- **Google login:** Create your own OAuth web client, set its client ID, secret, and exact redirect URI in private environment settings, and configure the same redirect in Google Cloud. The project's previous client was removed.
+- **Hosting:** The Dockerfile and `render.yaml` are templates for a future PHP deployment. A host also needs a MySQL-compatible database, HTTPS, secure secrets, and backups. The former Render service remains suspended with auto-deploy disabled. This repository can be public while the site stays offline.
 
+## Security and sharing notes
 
-### Staff roles on an existing database
+The tracked `.env.example` contains placeholders only. Do not commit `.env`, database exports with personal data, API keys, private certificates, profile photos, or production logs. The current schema locks the sample administrator until it is provisioned with a new password. Older commits contain a retired **demo** administrator credential; it must never be reused. Security controls in source include password hashing, role checks, CSRF protection, rate limiting on sensitive actions, and production-oriented headers. Review and test your own deployment before accepting real users.
 
-Import `database/upgrade-roles.sql` once before assigning staff roles. Admin can assign them under Users.
-
-- **Convener** manages events, registrations, check-in, feedback, and reports.
-- **Head** manages events, registrations, check-in, and feedback.
-- **Co-head** views registrations and checks in attendees.
-- **Admin** manages users and role assignments and can delete events.
+The Composer project is marked `proprietary`; a public repository does not automatically grant reuse rights for the application or bundled artwork/fonts. Third-party packages retain their own licenses in their package directories.
